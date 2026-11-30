@@ -76,7 +76,7 @@ function toDetailed(record: TePapaRecord) {
 }
 
 /**
- * `env` supplies both the D1-backed credential lookup (Te Papa requires an API key) and the KV
+ * `env` supplies both the D1-backed credential lookup (Te Papa requires an API key) and the response cache (Workers Cache API)
  * cache — collection records change rarely, so one cache entry covers concise and detailed alike.
  */
 export async function getTePapaItemHandler(rawInput: unknown, env: Env): Promise<ToolTextResult> {

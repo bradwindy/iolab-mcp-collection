@@ -26,7 +26,7 @@ Every tool follows the collection's conventions: `response_format: "concise"｜"
 (default concise), pagination with `limit`/`offset`/`total_count`/`has_more`/`next_offset`,
 truncation notices, `outputSchema` + `structuredContent`, actionable tool-execution errors,
 `readOnlyHint`/`openWorldHint` annotations, TTL caching (24h, since official statistics
-change at most daily and usually far less often) via the shared `MCP_CACHE` KV namespace, and
+change at most daily and usually far less often) via the shared Workers Cache API store (`cached()` in `@iolab/mcp-kit`), and
 client-side rate-limit backoff via `fetchWithBackoff`.
 
 ## Required credential: `STATS_NZ_SUBSCRIPTION_KEY`

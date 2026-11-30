@@ -55,7 +55,7 @@ function toConcise(data: Record<string, unknown>, ticker: string) {
 }
 
 /**
- * `env` supplies the D1-backed credential lookup (NZXplorer requires an API key) and the KV
+ * `env` supplies the D1-backed credential lookup (NZXplorer requires an API key) and the response cache (Workers Cache API)
  * cache — company profiles change rarely intraday, so one cache entry (keyed on the `include=all`
  * fetch) serves both concise and detailed requests for the same ticker.
  */

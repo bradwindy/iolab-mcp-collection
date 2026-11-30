@@ -13,6 +13,8 @@
  * that stubs `fetch` and exercises a tool that calls `cached()`.
  */
 export async function clearCache(env: Env): Promise<void> {
-  const { keys } = await env.MCP_CACHE.list();
-  await Promise.all(keys.map((key) => env.MCP_CACHE.delete(key.name)));
+  const cache = env.MCP_CACHE;
+  if (!cache) throw new Error("MCP_CACHE is missing: nz-stats tests expect the test-only KV binding in vitest.config.ts");
+  const { keys } = await cache.list();
+  await Promise.all(keys.map((key) => cache.delete(key.name)));
 }

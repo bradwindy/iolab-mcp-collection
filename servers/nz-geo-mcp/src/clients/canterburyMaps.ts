@@ -54,7 +54,7 @@ async function fetchFolder(folder: string | null, depth: number, out: Canterbury
 }
 
 /** Full directory of services across every folder on the public server, cached for a day. */
-export async function listAllServices(cache: CacheNamespace): Promise<CanterburyServiceEntry[]> {
+export async function listAllServices(cache: CacheNamespace | undefined): Promise<CanterburyServiceEntry[]> {
   return cached(cache, SERVICES_CACHE_KEY, CACHE_TTL.METADATA, async () => {
     const out: CanterburyServiceEntry[] = [];
     await fetchFolder(null, 0, out);

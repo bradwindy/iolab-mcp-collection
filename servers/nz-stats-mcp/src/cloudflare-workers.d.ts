@@ -6,7 +6,7 @@
 // output, and this repo intentionally has neither (see env.d.ts). So it's hand-declared here, with
 // just the members this server's own code and tests actually use: `DurableObject` (for `this.env`
 // on the agent) and the `env` export (for this package's own test files, which do
-// `import { env } from "cloudflare:workers"` to reach the gateway's real MCP_CACHE/CREDENTIALS_DB
+// `import { env } from "cloudflare:workers"` to reach the test-only MCP_CACHE KV store (see vitest.config.ts) and the gateway's real CREDENTIALS_DB
 // bindings under vitest-plugin).
 //
 // This has to live in its own file, with no top-level import/export. A `declare module "..."`

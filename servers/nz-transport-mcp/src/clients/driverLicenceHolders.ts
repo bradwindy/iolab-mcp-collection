@@ -72,6 +72,6 @@ async function fetchAllRows(): Promise<LicenceHolderRow[]> {
  * times a year, so we fetch it in full once per cache window and paginate/filter in memory rather
  * than building a `where` clause per request.
  */
-export async function getAllLicenceHolderRows(cache: CacheNamespace): Promise<LicenceHolderRow[]> {
+export async function getAllLicenceHolderRows(cache: CacheNamespace | undefined): Promise<LicenceHolderRow[]> {
   return cached(cache, CACHE_KEY, CACHE_TTL.METADATA, fetchAllRows);
 }

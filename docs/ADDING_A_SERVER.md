@@ -48,7 +48,8 @@ servers/nz-{domain}-mcp/
 ├── README.md
 ├── src/
 │   ├── env.d.ts          # hand-written Env augmentation for ONLY the fields this server's own code
-│   │                     # touches directly: MCP_CACHE (CacheNamespace, from @iolab/mcp-kit),
+│   │                     # touches directly: MCP_CACHE?: (CacheNamespace, from @iolab/mcp-kit,
+│   │                     # optional: unbound in production, where cached() uses the Cache API),
 │   │                     # CREDENTIALS_DB (D1LikeDatabase, from @iolab/credentials), ENCRYPTION_KEY,
 │   │                     # PORTAL_URL — as needed. MCP_SHARED_TOKEN/OAUTH_PROVIDER/ACCESS_* are the
 │   │                     # gateway's concern now, never this package's.
@@ -107,6 +108,9 @@ servers/nz-{domain}-mcp/
   or similar — anchor-at-start regexes alone are not enough.
 - [ ] Near-real-time feeds (vehicle positions, quakes, traffic) are wrapped in `cached(env.MCP_CACHE, key,
   CACHE_TTL.NEAR_REALTIME, fetcher)` — especially anything backed by a tightly rate-limited upstream.
+- [ ] Nothing writes to Workers KV per tool call. `cached()` stores in the Workers Cache API, which has
+  no write quota. Free-plan KV allows 1,000 writes a day for the whole account, shared with OAUTH_KV,
+  so per-call KV writes from one busy agent can block OAuth sign-ins (this happened on 2026-11-30).
 
 ## 6. Register in the gateway
 

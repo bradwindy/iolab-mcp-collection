@@ -1,6 +1,7 @@
 import {
   CACHE_TTL,
   cached,
+  cacheStore,
   fetchWithBackoff,
   rateLimitHint,
   UpstreamHttpError,
@@ -14,7 +15,7 @@ const CDX_URL = "https://web.archive.org/cdx/search/cdx";
 export const SOURCE = "Wayback Machine";
 
 const COOLDOWN_KEY = "ia:wayback:cooldown-until";
-/** Used when a 429 carries no usable Retry-After. Workers KV's 60s TTL floor is the lower bound. */
+/** Used when a 429 carries no usable Retry-After. 60s (Workers KV's old TTL floor) stays the lower bound. */
 const DEFAULT_COOLDOWN_SECONDS = 300;
 const MAX_COOLDOWN_SECONDS = 3600;
 const MAX_PROXY_REDIRECTS = 5;
@@ -35,14 +36,20 @@ function retryAfterSeconds(response: Response): number {
  * three times, then every agent retrying the tool on top — was the worst possible response. So:
  *
  * - 429 is never retried here (5xx and network errors still are, for the CDX 503s seen live).
- * - The first 429 records a server-wide cooldown in KV, and every Wayback call during it fails
- *   fast with a synthetic 429 instead of touching upstream at all.
+ * - The first 429 records a cooldown in the edge cache (per Cloudflare location, see `edgeCache`
+ *   in @iolab/mcp-kit), and every Wayback call during it fails
+ *   fast with a synthetic 429 instead of touching upstream at all. This is a best-effort brake:
+ *   other locations don't see it, and the cache may evict it early. The hard limit on the shared
+ *   home IP is the proxy's own 1 r/s `limit_req` (bradwindy/synology-docker `wayback-proxy/`),
+ *   which holds globally. It moved off KV so per-call caching can never spend KV's account-wide
+ *   daily write quota (see `edgeCache`).
  *
  * When `WAYBACK_PROXY_URL` and `WAYBACK_PROXY_KEY` are both set, requests go through the home
  * proxy instead (see `viaProxy`), so they leave from a non-Cloudflare IP. Unset, they go direct.
  */
 export async function waybackFetch(env: Env, url: string | URL, init: RequestInit = {}): Promise<Response> {
-  const until = Number(await env.MCP_CACHE.get(COOLDOWN_KEY));
+  const cooldown = cacheStore(env.MCP_CACHE);
+  const until = Number(await cooldown.get(COOLDOWN_KEY).catch(() => null));
   const remainingSeconds = Math.ceil((until - Date.now()) / 1000);
   if (Number.isFinite(until) && remainingSeconds > 0) {
     throw new UpstreamHttpError(
@@ -63,7 +70,7 @@ export async function waybackFetch(env: Env, url: string | URL, init: RequestIni
   // server-wide cooldown. A 429 from any other host a redirect reached must not lock every client out.
   if (response.status === 429 && (!response.url || new URL(response.url).host === "web.archive.org")) {
     const seconds = retryAfterSeconds(response);
-    await env.MCP_CACHE.put(COOLDOWN_KEY, String(Date.now() + seconds * 1000), { expirationTtl: seconds });
+    await cooldown.put(COOLDOWN_KEY, String(Date.now() + seconds * 1000), { expirationTtl: seconds }).catch(() => undefined);
   }
   return response;
 }

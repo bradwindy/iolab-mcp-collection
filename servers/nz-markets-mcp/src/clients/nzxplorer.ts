@@ -54,7 +54,7 @@ async function callApi<T>(
  * under the API's own max page size of 500 (GET /companies `limit` param, max 500 per spec). We
  * deliberately fetch the whole roster in one call — no `search`/`sector` params passed upstream —
  * so the tool layer can cache it once and filter+paginate both `query` and `sector` client-side
- * from the same snapshot, rather than fragmenting the KV cache per distinct query string and
+ * from the same snapshot, rather than fragmenting the response cache per distinct query string and
  * burning the 10 req/min free-tier budget on repeat searches.
  */
 export async function listAllCompanies(apiKey: string): Promise<CompanySummary[]> {

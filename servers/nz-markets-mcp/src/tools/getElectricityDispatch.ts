@@ -73,7 +73,7 @@ function toDetailed(record: DispatchRecord) {
 
 /**
  * `env` supplies the D1-backed credential lookup (the Electricity Authority requires a
- * subscription key for its "Wholesale market prices" product) and the KV cache — dispatch data
+ * subscription key for its "Wholesale market prices" product) and the response cache (Workers Cache API) — dispatch data
  * refreshes on a 5-minute cycle, so a short NEAR_REALTIME cache absorbs bursts of repeat calls
  * without serving genuinely stale prices.
  */

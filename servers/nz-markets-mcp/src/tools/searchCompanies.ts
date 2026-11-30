@@ -69,7 +69,7 @@ function toDetailed(company: CompanySummary) {
 }
 
 /**
- * `env` supplies the D1-backed credential lookup (NZXplorer requires an API key) and the KV
+ * `env` supplies the D1-backed credential lookup (NZXplorer requires an API key) and the response cache (Workers Cache API)
  * cache. See listAllCompanies in ../clients/nzxplorer.ts for why the full 131-company roster is
  * fetched and cached once, with `query`/`sector` filtered and paginated client-side from that
  * snapshot rather than passed upstream per-request.

@@ -36,8 +36,10 @@
     { "tag": "v3", "new_sqlite_classes": ["WikimediaMcp"] }
   ],
   "kv_namespaces": [
-    // Shared cache, unchanged from the per-server layout — reused as-is, no reason to recreate it.
-    { "binding": "MCP_CACHE", "id": "bac29680ac6a419284c9a522b241ae8a" },
+    // No MCP_CACHE KV binding on purpose. MCP tool responses are cached in the Workers Cache API
+    // (`cached`/`edgeCache` in @iolab/mcp-kit), because KV's free-plan write quota (1,000 a day) is
+    // shared by the whole account, OAUTH_KV included. One heavy agent session used it all on
+    // 2026-11-30 and blocked OAuth sign-ins. The old `nz-mcp-cache` namespace still exists, unused.
     // NEW namespace, deliberately not one of the seven old per-server OAUTH_KV namespaces (see
     // docs/SETUP.md and the plan's §1.4): one shared authorization server means one token store,
     // so starting clean means every client re-authorizes once during the cutover, which is the

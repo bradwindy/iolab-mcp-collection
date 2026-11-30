@@ -13,8 +13,10 @@ export {};
 
 declare global {
   interface Env {
-    /** TTL cache for slow-changing upstream responses. See CACHE_TTL in @iolab/mcp-kit. */
-    MCP_CACHE: CacheNamespace;
+    /** TTL cache for slow-changing upstream responses. See CACHE_TTL in @iolab/mcp-kit. Unbound in production, so caching
+     * uses the Workers Cache API (see `cached`/`edgeCache` in @iolab/mcp-kit). Tests may inject a fake here.
+     */
+    MCP_CACHE?: CacheNamespace;
     /** D1-backed encrypted credential store, shared across every server. See @iolab/credentials. */
     CREDENTIALS_DB: D1LikeDatabase;
     /**

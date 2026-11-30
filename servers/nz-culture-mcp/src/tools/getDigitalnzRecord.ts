@@ -77,7 +77,7 @@ function toDetailed(record: DigitalNzRecord) {
 }
 
 /**
- * `env` is only needed for the KV cache — DigitalNZ metadata records change rarely, so caching
+ * `env` is only needed for the response cache (Workers Cache API) — DigitalNZ metadata records change rarely, so caching
  * the raw upstream fetch (not the formatted response) lets one cache entry serve both concise
  * and detailed requests for the same id.
  */

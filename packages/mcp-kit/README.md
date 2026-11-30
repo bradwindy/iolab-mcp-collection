@@ -11,7 +11,8 @@ once, not seven times. Internal workspace package, not published to npm.
 | `errors.ts` | `toolError`, `upstreamError`, `missingCredentialError`, `UpstreamHttpError` |
 | `attribution.ts` | `attribution(source, { license?, url? })` |
 | `annotations.ts` | `READ_ONLY_OPEN_WORLD_ANNOTATIONS` — spread into every tool's `annotations` |
-| `cache.ts` | `cached()` (KV cache-aside), `CACHE_TTL` (`METADATA`/`SLOW_MOVING`/`NEAR_REALTIME` — note the 60s floor: Workers KV rejects any `expirationTtl` below 60) |
+| `cache.ts` | `cached()` (cache-aside on the Workers Cache API via `edgeCache()`, never KV: free-plan KV writes are capped account-wide and shared with OAUTH_KV; a failing cache never fails the tool), `cacheStore()`, `CACHE_TTL` (`METADATA`/`SLOW_MOVING`/`NEAR_REALTIME`). Cache API entries are per Cloudflare location, so some repeat lookups miss |
+| `toolLog.ts` | `logToolCalls` — one `tool_call` JSON log line (server, tool, truncated arguments) per MCP `tools/call`, run by the gateway |
 | `retry.ts` | `fetchWithBackoff` — exponential backoff + jitter, respects `Retry-After` |
 | `auth.ts` | `requireBearerToken` — the shared-token gate every server's `index.ts` runs before routing to its `McpAgent` |
 | `schemas.ts` | `limitParam`, `offsetParam`, `responseFormatParam` — reusable Zod input fragments |

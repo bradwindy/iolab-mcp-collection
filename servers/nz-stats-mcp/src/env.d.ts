@@ -10,7 +10,7 @@
 // Two Env types still need augmenting, not one: the global ambient `Env` interface (used
 // throughout this codebase, e.g. tool handlers' `(rawInput, env: Env)`) and the separate
 // `Cloudflare.Env` (used by `import { env } from "cloudflare:workers"`, which this package's own
-// test files use to reach the gateway's real MCP_CACHE/CREDENTIALS_DB bindings under
+// test files use to reach a test-only MCP_CACHE KV store and the gateway's real CREDENTIALS_DB under
 // vitest-plugin). They don't merge with each other, so every field is declared on both.
 import type { CacheNamespace } from "@iolab/mcp-kit";
 import type { D1LikeDatabase } from "@iolab/credentials";
@@ -44,8 +44,10 @@ type StatsCredentialsDb = D1LikeDatabase & {
 
 declare global {
   interface Env {
-    /** TTL cache for slow-changing upstream responses. See CACHE_TTL in @iolab/mcp-kit. */
-    MCP_CACHE: StatsCacheNamespace;
+    /** TTL cache for slow-changing upstream responses. See CACHE_TTL in @iolab/mcp-kit. Unbound in production, so caching
+     * uses the Workers Cache API (see `cached`/`edgeCache` in @iolab/mcp-kit). Tests may inject a fake here.
+     */
+    MCP_CACHE?: StatsCacheNamespace;
     /** D1-backed encrypted credential store, shared across every server. See @iolab/credentials. */
     CREDENTIALS_DB: StatsCredentialsDb;
     /**
@@ -64,8 +66,10 @@ declare global {
 
   namespace Cloudflare {
     interface Env {
-      /** TTL cache for slow-changing upstream responses. See CACHE_TTL in @iolab/mcp-kit. */
-      MCP_CACHE: StatsCacheNamespace;
+      /** TTL cache for slow-changing upstream responses. See CACHE_TTL in @iolab/mcp-kit. Unbound in production, so caching
+       * uses the Workers Cache API (see `cached`/`edgeCache` in @iolab/mcp-kit). Tests may inject a fake here.
+       */
+      MCP_CACHE?: StatsCacheNamespace;
       /** D1-backed encrypted credential store, shared across every server. See @iolab/credentials. */
       CREDENTIALS_DB: StatsCredentialsDb;
       /**

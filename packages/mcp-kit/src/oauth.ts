@@ -3,6 +3,7 @@ import type { AuthRequest, OAuthHelpers } from "@cloudflare/workers-oauth-provid
 import { bearerTokenMatches } from "./auth.js";
 import { verifyAccessJwt } from "./access.js";
 import type { AccessJwtEnv } from "./access.js";
+import { logToolCalls } from "./toolLog.js";
 
 /**
  * Identity surfaced to MCP tool handlers for requests that authenticated via OAuth (Access-gated
@@ -513,6 +514,21 @@ function isLoopbackHost(hostname: string): boolean {
   return hostname === "localhost" || hostname === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(hostname);
 }
 
+/**
+ * Wraps an MCP handler so each `tools/call` it receives is logged (see `logToolCalls`). The
+ * wrapped handler is what both the bearer bypass and each OAuth resource server call, and only
+ * after authentication passes, so rejected callers are never logged.
+ */
+function withToolCallLog<H extends { fetch(request: Request, env: never, ctx: never): Promise<Response> }>(handler: H, mcpPath: string): H {
+  return {
+    ...handler,
+    async fetch(request: Request, env: never, ctx: never) {
+      await logToolCalls(request, mcpPath);
+      return handler.fetch(request, env, ctx);
+    },
+  };
+}
+
 /** `/{slug}/mcp` that `pathname` is, or sits under (`/{slug}/mcp/...`), if any. */
 function findMcpPath(pathname: string, mcpPaths: Iterable<string>): string | undefined {
   for (const mcpPath of mcpPaths) {
@@ -556,7 +572,7 @@ export function buildMultiServerOAuthWorker<Env extends OAuthMcpEnv>(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): { fetch(request: Request, env: Env, ctx: any): Promise<Response> } {
   const mcpHandlers = new Map<string, ReturnType<McpAgentClass<Env>["serve"]>>(
-    servers.map((s) => [`/${s.slug}/mcp`, s.agent.serve(`/${s.slug}/mcp`, { binding: s.binding })]),
+    servers.map((s) => [`/${s.slug}/mcp`, withToolCallLog(s.agent.serve(`/${s.slug}/mcp`, { binding: s.binding }), `/${s.slug}/mcp`)]),
   );
   const authorizeHandler = createAccessAuthorizeHandler<Env>(portal);
   const rolesByOrigin = new Map<string, OAuthRoles<Env>>();
