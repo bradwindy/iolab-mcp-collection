@@ -39,9 +39,6 @@ access to them.
 pnpm exec wrangler d1 create nz-mcp-credentials
 # → note the returned database_id
 
-pnpm exec wrangler kv namespace create nz-mcp-cache
-# → note the returned id
-
 pnpm exec wrangler kv namespace create OAUTH_KV
 # → note the returned id — this MUST be a fresh namespace, not reused from anywhere else. One
 # shared authorization server now covers every registered server, so one token store is correct;
@@ -52,10 +49,9 @@ pnpm exec wrangler d1 execute nz-mcp-credentials --remote --file=packages/creden
 ```
 
 Now update `apps/gateway/wrangler.jsonc` — replace:
-- `kv_namespaces[0].id` (`MCP_CACHE`) with your cache KV namespace id
-- `kv_namespaces[1].id` (`OAUTH_KV`) with your **new** OAuth KV namespace id (the committed value is
-  a placeholder, `REPLACE_WITH_NEW_GATEWAY_OAUTH_KV_NAMESPACE_ID` — it does not point at a real
-  namespace and deploy will fail until you replace it)
+- `kv_namespaces[0].id` (`OAUTH_KV`) with your **new** OAuth KV namespace id (the committed value is the
+  maintainer's own namespace id, which will not exist in your account; deploy
+  fails or binds the wrong namespace until you replace it)
 - `d1_databases[0].database_id` with your D1 database id
 - `routes[0].pattern` hostname with your own subdomain, e.g. `mcp.yourdomain.com`
 
@@ -282,8 +278,8 @@ Common failures:
   after the collapse to one gateway, and a claude.ai connector created before the collapse kept
   talking to its old hostname. Every tool call surfaced a raw AES-GCM `OperationError` (now a
   `CredentialDecryptionError` with an actionable message — see `packages/credentials`). Fix: delete
-  the stale Workers (`wrangler delete --name <worker>`; the shared `MCP_CACHE` KV and credentials D1
-  are separate resources and survive), then remove and re-add the connector against
+  the stale Workers (`wrangler delete --name <worker>`; the credentials D1 is a separate
+  resource and survives), then remove and re-add the connector against
   `https://mcp.<domain>/{slug}/mcp`. After any layout change, `wrangler deployments list --name
   <old-worker>` is the quick way to check for zombies.
 - **"Forbidden: missing or invalid CSRF token" when clicking Approve** — the consent page's cookie

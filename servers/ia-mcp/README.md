@@ -57,7 +57,7 @@ optional exception and why it almost certainly doesn't matter.
 - **Wayback 429s are never retried** — Internet Archive staff have said CDX allows an average of
   60 requests/minute, and that a client which keeps sending after a 429 for over a minute gets its
   IP blocked for an hour. Our egress is a shared Cloudflare IP, so `waybackFetch` (in
-  `src/clients/wayback.ts`) records a server-wide cooldown in KV on the first 429 (from
+  `src/clients/wayback.ts`) records a cooldown in the edge cache (per Cloudflare location) on the first 429 (from
   `Retry-After`, else 5 minutes) and every Wayback call during it fails fast without being sent.
   While that lasts, `ia_wayback_read_page` and `ia_wayback_find_nearest_capture` fall back to
   Arquivo.pt (`src/clients/otherArchives.ts`), and say so in

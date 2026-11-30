@@ -4,6 +4,7 @@ export * from "./errors.js";
 export * from "./attribution.js";
 export * from "./annotations.js";
 export * from "./cache.js";
+export * from "./toolLog.js";
 export * from "./retry.js";
 export * from "./auth.js";
 export * from "./schemas.js";

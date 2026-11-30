@@ -95,8 +95,8 @@ export async function getPageMetadataHandler(rawInput: unknown, env: Env): Promi
   if (titles.length === 0) return toolError("No usable page titles supplied.", "Pass at least one non-empty title.");
 
   try {
-    // Hashed: 50 titles of ordinary length blow past Workers KV's 512-byte key limit, which fails
-    // the read rather than merely missing the cache. See src/cacheKeys.ts.
+    // Hashed: 50 titles of ordinary length blow past the 512-byte cache key cap (inherited from
+    // Workers KV, where a longer key failed the read). See src/cacheKeys.ts.
     const key = await cacheKey(`wikimedia:meta:${host}:${input.thumbnail_width}`, titles.join("|"));
     const { pages, normalized, redirects } = await cached(env.MCP_CACHE, key, CACHE_TTL.SLOW_MOVING, () =>
       fetchPageMetadata(env, host, { titles, thumbnailWidth: input.thumbnail_width }),

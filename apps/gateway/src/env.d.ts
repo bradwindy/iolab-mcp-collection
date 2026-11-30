@@ -3,6 +3,7 @@
 // this is now the ONE place they're declared, shared by every registered server (via `Env`), the
 // mounted portal, and the OAuth machinery in @iolab/mcp-kit.
 import type { OAuthHelpers } from "@cloudflare/workers-oauth-provider";
+import type { CacheNamespace } from "@iolab/mcp-kit";
 
 export {};
 
@@ -36,6 +37,12 @@ declare global {
     WAYBACK_PROXY_URL?: string;
     /** Shared secret for that proxy (`X-Wayback-Key`). Set via `wrangler secret put WAYBACK_PROXY_KEY`. */
     WAYBACK_PROXY_KEY?: string;
+    /**
+     * Never bound in production: there is deliberately no MCP_CACHE KV namespace in wrangler.jsonc,
+     * so `cached()` in @iolab/mcp-kit uses the Workers Cache API. Declared optional so server code
+     * that passes `env.MCP_CACHE` typechecks here; tests inject a fake through it.
+     */
+    MCP_CACHE?: CacheNamespace;
     /** Set per request for /authorize only; see `buildMultiServerOAuthWorker` in @iolab/mcp-kit. */
     OAUTH_PROVIDER?: OAuthHelpers;
     /**

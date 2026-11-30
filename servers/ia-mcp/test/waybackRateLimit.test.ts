@@ -170,7 +170,7 @@ describe("Wayback rate limiting", () => {
     await waybackSearchCapturesHandler({ url: "other.example.org" }, env);
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(await env.MCP_CACHE.get("ia:wayback:cooldown-until")).toBeNull();
+    expect(await env.MCP_CACHE!.get("ia:wayback:cooldown-until")).toBeNull();
   });
 
   it("puts the proxy's own 429 into the same cooldown", async () => {

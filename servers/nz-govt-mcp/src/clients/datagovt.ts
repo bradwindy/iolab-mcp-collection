@@ -123,7 +123,7 @@ function shouldRetryCkanResponse(response: Response | undefined, _error: unknown
   return response.ok && !contentType.includes("application/json");
 }
 
-/** SHA-256 hex digest — used to keep KV cache keys well within KV's 512-byte key limit. */
+/** SHA-256 hex digest — keeps cache keys short (originally for Workers KV's 512-byte key limit; the cache is now the Workers Cache API). */
 async function sha256Hex(input: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
   return Array.from(new Uint8Array(digest))

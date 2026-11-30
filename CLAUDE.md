@@ -100,7 +100,9 @@ onto the agent's `McpServer` in `src/agent.ts`, whose `McpAgent` subclass takes 
 the bearer bypass.
 
 Each `servers/*` package's own `src/env.d.ts` hand-types only the `Env` fields its own tool/client code
-touches directly — `MCP_CACHE: CacheNamespace` (from `@iolab/mcp-kit`) and `CREDENTIALS_DB:
+touches directly — `MCP_CACHE?: CacheNamespace` (from `@iolab/mcp-kit`; optional and deliberately
+**unbound in production**, so `cached()` uses the Workers Cache API, never KV — tests inject a fake
+through it) and `CREDENTIALS_DB:
 D1LikeDatabase` (from `@iolab/credentials`) if it caches or needs upstream credentials,
 `ENCRYPTION_KEY`/`PORTAL_URL` if it needs credentials. `MCP_SHARED_TOKEN`, `OAUTH_PROVIDER`, and every
 `ACCESS_*` field are the gateway's concern exclusively now — a server package never references them,

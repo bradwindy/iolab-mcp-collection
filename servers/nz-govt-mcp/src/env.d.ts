@@ -7,8 +7,10 @@ export {};
 
 declare global {
   interface Env {
-    /** TTL cache for slow-changing data.govt.nz CKAN responses. See CACHE_TTL in @iolab/mcp-kit. */
-    MCP_CACHE: CacheNamespace;
+    /** TTL cache for slow-changing data.govt.nz CKAN responses. See CACHE_TTL in @iolab/mcp-kit. Unbound in production, so caching
+     * uses the Workers Cache API (see `cached`/`edgeCache` in @iolab/mcp-kit). Tests may inject a fake here.
+     */
+    MCP_CACHE?: CacheNamespace;
     /**
      * Optional home proxy (shared with ia-mcp's Wayback calls). When both are set, data.govt.nz
      * CKAN calls go to `${WAYBACK_PROXY_URL}/__datagovt/...` with the key as `X-Wayback-Key`,
