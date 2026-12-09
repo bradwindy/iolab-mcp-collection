@@ -343,7 +343,7 @@ pnpm exec wrangler rollback           # or: wrangler rollback <version-id>
 ## Nightly upstream checks
 
 `.github/workflows/contract.yml` runs `pnpm --filter @iolab/servers run test:contract` every night:
-one real call to each keyless upstream API (`servers/contract/`). When it fails it opens an issue
+one real call to each keyless upstream API that GitHub runners can reach (`servers/contract/`; DigitalNZ, Environment Canterbury and data.govt.nz refuse them). When it fails it opens an issue
 titled "Nightly upstream contract checks failed", or comments on the open one. It needs no secrets.
 Tools that need an upstream key are not covered, because those keys live only in the encrypted
 credentials store.
