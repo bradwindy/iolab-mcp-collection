@@ -48,7 +48,7 @@ describe("bearer auth gate", () => {
         }),
       }),
     );
-    expect(response.status).not.toBe(401);
+    expect(response.status).toBe(200);
   });
 
   it("the bearer bypass is per-path — a correct token still only reaches the path it was sent to", async () => {
@@ -74,6 +74,6 @@ describe("bearer auth gate", () => {
     );
     // Not 401: the shared bearer token works identically at every registered path (unlike an
     // OAuth-issued token, which is audience-restricted — see multi-server-security.test.ts).
-    expect(response.status).not.toBe(401);
+    expect(response.status).toBe(200);
   });
 });

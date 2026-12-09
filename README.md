@@ -29,8 +29,8 @@ Every server:
 - exposes tools designed around research questions, not raw endpoints (`{prefix}_verb_noun` — `nz_{domain}_`
   for the NZ servers, `ia_` for `ia-mcp`, `wikimedia_` for `wikimedia-mcp` — always paginated, always attributed to its upstream source and license)
 - runs read-only, with `readOnlyHint`/`openWorldHint` annotations on every tool
-- is an `McpAgent` (Cloudflare [Agents SDK](https://developers.cloudflare.com/agents/)) served over
-  Streamable HTTP at its own path on the one gateway Worker (`/{slug}/mcp` — see the table above)
+- is served statelessly over Streamable HTTP (MCP SDK v2, via the Cloudflare
+  [Agents SDK](https://developers.cloudflare.com/agents/)'s `createMcpHandler`, no Durable Object) at its own path on the one gateway Worker (`/{slug}/mcp` — see the table above)
 - gates its endpoint behind a single shared bearer token, and OAuth 2.1 for claude.ai (works
   identically for every server — see [Connecting](#connecting) below)
 - reads any upstream API keys it needs from a shared, AES-256-GCM-encrypted D1 store — see
@@ -70,7 +70,7 @@ research questions it can answer.
     ▼           ▼               ▼               ▼               ▼               ▼              ▼
  ia-mcp   nz-govt-mcp    nz-culture-mcp   nz-stats-mcp     nz-geo-mcp    nz-environment  nz-transport
  wikimedia-mcp                                                                  nz-markets-mcp
-   (9 servers, each an McpAgent Durable Object registered into the one gateway Worker)
+   (9 servers, each served statelessly by the one gateway Worker)
     │           │               │               │               │               │              │
     ▼           ▼               ▼               ▼               ▼               ▼              ▼
  Internet Archive / Wayback     live NZ public / self-service APIs (Charities Register, GeoNet,
@@ -80,7 +80,7 @@ research questions it can answer.
 
 - **Gateway** (`apps/gateway`): the one deployed Worker. Owns the `wrangler.jsonc`, the one shared
   `@cloudflare/workers-oauth-provider` authorization server with a resource server per MCP path
-  (`buildMultiServerOAuthWorker`, `packages/mcp-kit/src/oauth.ts`), and the Durable Object bindings for every registered server.
+  (`buildMultiServerOAuthWorker`, `packages/mcp-kit/src/oauth.ts`), and the stateless MCP handler for every registered server.
   Replaces what used to be eight independent Workers (one portal + seven servers), each with its own
   OAuth authorization server and `OAUTH_KV` namespace.
 - **Portal** (`apps/portal`): mounted by the gateway under `/admin/*`, not its own deployable Worker.
@@ -95,8 +95,8 @@ research questions it can answer.
   secret shared across the whole gateway. The portal writes; each server reads and decrypts at
   request time. Neither the repo nor any AI agent that helped build it ever saw a real upstream key —
   Cloudflare secrets are write-only by design.
-- **MCP servers** (`servers/<name>-mcp/`): one `@iolab/servers` package, with each server exporting only an
-  `McpAgent` subclass at its own subpath (no `wrangler.jsonc`, no independent deploy) served at its own path — `/{slug}/mcp` — on the gateway.
+- **MCP servers** (`servers/<name>-mcp/`): one `@iolab/servers` package, with each server exporting only a
+  function that builds its `McpServer`, at its own subpath (no `wrangler.jsonc`, no independent deploy) served at its own path — `/{slug}/mcp` — on the gateway.
   That path accepts a shared bearer token (`MCP_SHARED_TOKEN`), checked in application code before
   the request reaches the MCP handler — this is what Claude Code uses, since it connects
   server-to-server and can't complete an interactive login. It also accepts an OAuth 2.1 + PKCE access
@@ -159,7 +159,7 @@ docs/
 ## Stack
 
 TypeScript, [Zod](https://zod.dev) v4 schemas, the official
-[`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk) via Cloudflare's
+[`@modelcontextprotocol/server`](https://github.com/modelcontextprotocol/typescript-sdk) (SDK v2) via Cloudflare's
 [Agents SDK](https://developers.cloudflare.com/agents/), [Hono](https://hono.dev) for the portal,
 [Vitest](https://vitest.dev) + [`@cloudflare/vitest-plugin`](https://developers.cloudflare.com/workers/testing/vitest-integration/)
 for tests (running against a real `workerd` runtime, not mocks, except the portal — see

@@ -170,7 +170,7 @@ describe("sessions created by workers-oauth-provider 0.10.4", () => {
 
     it(`${kind}: the old access token still works on its own server and nowhere else`, async () => {
       const session = await createV0Session(resourceFor("nz-govt"), confidential);
-      expect((await pingMcp("nz-govt", session.accessToken)).status).not.toBe(401);
+      expect((await pingMcp("nz-govt", session.accessToken)).status).toBe(200);
       expect((await pingMcp("nz-geo", session.accessToken)).status).toBe(401);
       expect((await pingMcp("wikimedia", session.accessToken)).status).toBe(401);
     });
@@ -180,7 +180,7 @@ describe("sessions created by workers-oauth-provider 0.10.4", () => {
       const response = await refreshOnGateway(session, resourceFor("ia"));
       expect(response.status).toBe(200);
       const tokens = (await response.json()) as { access_token: string };
-      expect((await pingMcp("ia", tokens.access_token)).status).not.toBe(401);
+      expect((await pingMcp("ia", tokens.access_token)).status).toBe(200);
       expect((await pingMcp("nz-stats", tokens.access_token)).status).toBe(401);
     });
 
@@ -189,7 +189,7 @@ describe("sessions created by workers-oauth-provider 0.10.4", () => {
       const response = await refreshOnGateway(session, undefined);
       expect(response.status).toBe(200);
       const tokens = (await response.json()) as { access_token: string };
-      expect((await pingMcp("nz-markets", tokens.access_token)).status).not.toBe(401);
+      expect((await pingMcp("nz-markets", tokens.access_token)).status).toBe(200);
     });
   }
 

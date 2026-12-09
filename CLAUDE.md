@@ -80,10 +80,15 @@ server plus the credential-management portal, sharing three packages:
   the note on Access scoping below. `/` (outside `/admin`) is a separate, minimal, public landing page
   with no server list, no credential status, and no secrets.
 
-Each server (`servers/<name>-mcp/`) is a Durable-Object-backed `McpAgent` (Cloudflare Agents SDK), but
-is **not** its own Worker or its own package — every server is a folder in the one `@iolab/servers`
-package, which exports each server's `McpAgent` subclass at its own subpath (`"./nz-govt":
-"./nz-govt-mcp/src/agent.ts"`, imported as `@iolab/servers/nz-govt`), registered into the gateway's server list (`apps/gateway/src/servers.ts`) and
+Each server (`servers/<name>-mcp/`) is a function that builds an MCP SDK v2 `McpServer` with its
+tools (`createNzGovtServer(env)` in `src/agent.ts`). It is **not** its own Worker or its own package —
+every server is a folder in the one `@iolab/servers` package, which exports each one at its own
+subpath (`"./nz-govt": "./nz-govt-mcp/src/agent.ts"`, imported as `@iolab/servers/nz-govt`). MCP is
+served **statelessly**: `apps/gateway/src/servers.ts` wraps each function in `createMcpHandler`
+(`agents/mcp/server`), which builds a fresh server per request. There is no Durable Object and no
+MCP session (no `mcp-session-id`, GET/DELETE answer 405). The old per-session Durable Object classes
+remain only as empty stubs in `apps/gateway/src/retired-durable-objects.ts`, so a rollback still
+works; remove them with a `deleted_classes` migration later. Each server is registered into the gateway's server list (`apps/gateway/src/servers.ts`) and
 served over Streamable HTTP at `/{slug}/mcp` (e.g. `/nz-govt/mcp`) by
 `buildMultiServerOAuthWorker` — one shared `OAuthAuthorizationServer` for every registered server, plus
 one `OAuthResourceServer` per `/{slug}/mcp` (`@cloudflare/workers-oauth-provider` 1.x role classes).
@@ -113,17 +118,16 @@ connectors. Both of these are regression-tested in `apps/gateway/test/multi-serv
 don't "clean up" either without reading why they're there.
 
 Tool handlers have the signature `(rawInput: unknown, env: Env) => Promise<ToolTextResult>`, registered
-onto the agent's `McpServer` in `src/agent.ts`, whose `McpAgent` subclass takes the shared `OAuthProps`
-(`{ email: string }`) as its Props generic — populated only for OAuth-authenticated requests, empty for
-the bearer bypass. Each agent's `init()` first calls `instrumentTools(this.server, "<slug>", () =>
-this.env)` (`packages/mcp-kit/src/metrics.ts`), which writes one Workers Analytics Engine data point
+onto the server in `src/agent.ts`. OAuth grants carry `OAuthProps` (`{ email: string }`), passed to the
+handler as `ctx.props` for OAuth requests only. No tool reads it. Each `create…Server` first calls
+`instrumentTools(server, "<slug>", () => env)` (`packages/mcp-kit/src/metrics.ts`), which writes one Workers Analytics Engine data point
 per tool call (server, tool, outcome, duration, result size) to the `TOOL_METRICS` binding, dataset
 `iolab_mcp_tool_calls`. It writes nothing when the binding is absent (tests) and never fails a call.
 The metrics.ts header has a SQL query for p50/p95 per tool.
 
 Caching: `cached()` checks a small per-isolate memory layer (LRU, at most 60 s per entry, never past
 the entry's own expiry) before the Workers Cache API. Concurrent calls for the same key are
-deliberately not joined: a call waiting on a fetch another Durable Object or request started can
+deliberately not joined: a call waiting on a fetch another request started can
 fail or hang in workerd (see the comment on `cached`).
 
 `servers/types/env.d.ts` (one file for every server, since they are one TypeScript program)

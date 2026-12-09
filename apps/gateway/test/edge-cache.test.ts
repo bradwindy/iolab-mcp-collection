@@ -1,5 +1,4 @@
 import { env, exports } from "cloudflare:workers";
-import { runInDurableObject } from "cloudflare:test";
 import { cached } from "@iolab/mcp-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,7 +13,7 @@ describe("MCP response cache in the gateway runtime", () => {
     expect((env as unknown as Record<string, unknown>).MCP_CACHE).toBeUndefined();
   });
 
-  it("caches through the Cache API in the Worker", async () => {
+  it("caches through the Cache API in the Worker, where every tool now runs (no Durable Object)", async () => {
     const key = `edge-cache-test:worker:${crypto.randomUUID()}`;
     const fetcher = vi.fn().mockResolvedValue({ ok: true });
 
@@ -23,21 +22,6 @@ describe("MCP response cache in the gateway runtime", () => {
 
     expect(second).toEqual({ ok: true });
     expect(fetcher).toHaveBeenCalledOnce();
-  });
-
-  it("caches through the Cache API inside a tool's Durable Object", async () => {
-    const stub = env.WIKIMEDIA_MCP.get(env.WIKIMEDIA_MCP.idFromName(`edge-cache-test-${crypto.randomUUID()}`));
-    const key = `edge-cache-test:do:${crypto.randomUUID()}`;
-
-    const calls = await runInDurableObject(stub, async () => {
-      let n = 0;
-      const fetcher = async () => ({ n: ++n });
-      await cached(undefined, key, 60, fetcher);
-      const second = await cached(undefined, key, 60, fetcher);
-      return { second, n };
-    });
-
-    expect(calls).toEqual({ second: { n: 1 }, n: 1 });
   });
 
   function toolCallRequest(headers: Record<string, string>) {

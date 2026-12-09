@@ -21,7 +21,7 @@ export interface MemoryLayerOptions {
   maxEntries?: number;
   /**
    * Most characters kept across all entries (about 4 MB as UTF-16), so a few huge pages cannot
-   * crowd the isolate, whose memory every Durable Object in it shares (128 MB in all).
+   * crowd the isolate, whose memory every request it serves shares (128 MB in all).
    */
   maxChars?: number;
   /**
@@ -164,10 +164,9 @@ export function cacheStore(cache: CacheNamespace | undefined): CacheNamespace {
  * A cache that fails to read or write never fails the tool call: the read counts as a miss and a
  * failed write is logged and ignored. Corrupt entries refetch.
  *
- * Concurrent calls for the same key are deliberately not joined into one upstream call: each MCP
- * session is its own Durable Object, several can share an isolate, and workerd ties I/O to the
- * request that started it. A call waiting on another session's fetch would fail or hang when that
- * session's request ends first.
+ * Concurrent calls for the same key are deliberately not joined into one upstream call: many
+ * requests share an isolate, and workerd ties I/O to the request that started it. A call waiting on
+ * another request's fetch would fail or hang when that request ends first.
  */
 export async function cached<T>(
   cache: CacheNamespace | undefined,

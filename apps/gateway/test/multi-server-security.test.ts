@@ -211,7 +211,7 @@ describe("multi-server OAuth security", () => {
       expect(wrongPathResponse.headers.get("www-authenticate")).toContain('error="invalid_token"');
 
       const rightPathResponse = await pingMcp("nz-govt", token);
-      expect(rightPathResponse.status).not.toBe(401);
+      expect(rightPathResponse.status).toBe(200);
     });
 
     it("a refresh cannot move a /nz-govt/mcp grant onto /nz-geo/mcp", async () => {
@@ -407,16 +407,16 @@ describe("multi-server OAuth security", () => {
       const client = await registerClient();
 
       const firstToken = await getToken(client, resourceFor("nz-govt"));
-      expect((await pingMcp("nz-govt", firstToken)).status).not.toBe(401);
+      expect((await pingMcp("nz-govt", firstToken)).status).toBe(200);
 
       // Same client_id, different resource — exactly the "connector switching resource" scenario
       // finding A describes. Without `revokeExistingGrants: false` in completeAuthorization, this
       // second grant would revoke the first one by default (same userId + same clientId).
       const secondToken = await getToken(client, resourceFor("nz-geo"));
-      expect((await pingMcp("nz-geo", secondToken)).status).not.toBe(401);
+      expect((await pingMcp("nz-geo", secondToken)).status).toBe(200);
 
       // The regression this test exists to catch: the FIRST token must still work.
-      expect((await pingMcp("nz-govt", firstToken)).status).not.toBe(401);
+      expect((await pingMcp("nz-govt", firstToken)).status).toBe(200);
     });
   });
 });

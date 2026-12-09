@@ -1,43 +1,66 @@
+import type { McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "agents/mcp/server";
 import type { McpServerRegistration } from "@iolab/mcp-kit/oauth";
-import { InternetArchiveMcp } from "@iolab/servers/ia";
-import { NzCultureMcp } from "@iolab/servers/nz-culture";
-import { NzEnvironmentMcp } from "@iolab/servers/nz-environment";
-import { NzGeoMcp } from "@iolab/servers/nz-geo";
-import { NzGovtMcp } from "@iolab/servers/nz-govt";
-import { NzMarketsMcp } from "@iolab/servers/nz-markets";
-import { NzStatsMcp } from "@iolab/servers/nz-stats";
-import { NzTransportMcp } from "@iolab/servers/nz-transport";
-import { WikimediaMcp } from "@iolab/servers/wikimedia";
-
-// Re-exported so src/index.ts can name every Durable Object class as a top-level export — required
-// by wrangler.jsonc's durable_objects.bindings[].class_name, which must resolve against the
-// Worker's `main` module directly.
-export {
-  InternetArchiveMcp,
-  NzCultureMcp,
-  NzEnvironmentMcp,
-  NzGeoMcp,
-  NzGovtMcp,
-  NzMarketsMcp,
-  NzStatsMcp,
-  NzTransportMcp,
-  WikimediaMcp,
-};
+import { createInternetArchiveServer } from "@iolab/servers/ia";
+import { createNzCultureServer } from "@iolab/servers/nz-culture";
+import { createNzEnvironmentServer } from "@iolab/servers/nz-environment";
+import { createNzGeoServer } from "@iolab/servers/nz-geo";
+import { createNzGovtServer } from "@iolab/servers/nz-govt";
+import { createNzMarketsServer } from "@iolab/servers/nz-markets";
+import { createNzStatsServer } from "@iolab/servers/nz-stats";
+import { createNzTransportServer } from "@iolab/servers/nz-transport";
+import { createWikimediaServer } from "@iolab/servers/wikimedia";
 
 /**
- * The gateway's server registry: URL slug (→ `/{slug}/mcp`) to agent class and Durable Object
- * binding name. `slug` here must exactly match the corresponding manifest entry's `pathPrefix` in
+ * Serves one MCP server statelessly at `/{slug}/mcp`: every request gets a fresh `McpServer` from
+ * `create`, answers, and is gone. No Durable Object, no session. Before this, each MCP session was
+ * its own Durable Object, which cost about 460 DO calls for every tool call (13,355 DO calls for 29
+ * tool calls in the week to 2026-12-09), for state no server ever kept.
+ *
+ * 2025-era clients (Claude Code, claude.ai) are served by the SDK's stateless lane: POST works as
+ * before, the response carries no `mcp-session-id`, and GET/DELETE answer 405, which the MCP spec
+ * lets a server do. A client still holding an old session id keeps working, because a stateless
+ * transport never checks it.
+ *
+ * `allowedOriginHostnames: "*"`: the Origin check guards servers that trust ambient browser
+ * credentials (cookies, a local network). Every request here must carry a bearer or OAuth token in
+ * the Authorization header, checked before this handler runs, so a browser page cannot ride one.
+ */
+function stateless(slug: string, create: (env: Env) => McpServer): McpServerRegistration<Env> {
+  const route = `/${slug}/mcp`;
+  return {
+    slug,
+    handler: {
+      fetch(request, env, ctx) {
+        return createMcpHandler(() => create(env), {
+          route,
+          allowedOriginHostnames: "*",
+          // SSE comment frames while a slow tool runs (Wayback back-off can take tens of seconds),
+          // so no client or proxy idle timeout drops the stream. McpAgent used to send these.
+          keepAliveMs: 15_000,
+          // The handler answers any failure with a bare 500 and logs nothing itself.
+          onerror: (error) =>
+            console.error(JSON.stringify({ event: "mcp_handler_error", server: slug, error: error.message })),
+        })(request, env, ctx);
+      },
+    },
+  };
+}
+
+/**
+ * The gateway's server registry: URL slug (→ `/{slug}/mcp`) and the function that builds that
+ * server's tools. `slug` here must exactly match the corresponding manifest entry's `pathPrefix` in
  * apps/portal/src/manifest.ts — one is what the gateway actually routes, the other is what the
  * portal displays; a mismatch means the Connect page renders a URL the gateway doesn't serve.
  */
 export const SERVERS: readonly McpServerRegistration<Env>[] = [
-  { slug: "ia", agent: InternetArchiveMcp, binding: "IA_MCP" },
-  { slug: "nz-culture", agent: NzCultureMcp, binding: "NZ_CULTURE_MCP" },
-  { slug: "nz-environment", agent: NzEnvironmentMcp, binding: "NZ_ENVIRONMENT_MCP" },
-  { slug: "nz-geo", agent: NzGeoMcp, binding: "NZ_GEO_MCP" },
-  { slug: "nz-govt", agent: NzGovtMcp, binding: "NZ_GOVT_MCP" },
-  { slug: "nz-markets", agent: NzMarketsMcp, binding: "NZ_MARKETS_MCP" },
-  { slug: "nz-stats", agent: NzStatsMcp, binding: "NZ_STATS_MCP" },
-  { slug: "nz-transport", agent: NzTransportMcp, binding: "NZ_TRANSPORT_MCP" },
-  { slug: "wikimedia", agent: WikimediaMcp, binding: "WIKIMEDIA_MCP" },
+  stateless("ia", createInternetArchiveServer),
+  stateless("nz-culture", createNzCultureServer),
+  stateless("nz-environment", createNzEnvironmentServer),
+  stateless("nz-geo", createNzGeoServer),
+  stateless("nz-govt", createNzGovtServer),
+  stateless("nz-markets", createNzMarketsServer),
+  stateless("nz-stats", createNzStatsServer),
+  stateless("nz-transport", createNzTransportServer),
+  stateless("wikimedia", createWikimediaServer),
 ];
