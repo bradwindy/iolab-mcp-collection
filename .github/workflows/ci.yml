@@ -1,9 +1,19 @@
 name: CI
 
+# Docs-only changes skip CI: no Markdown or docs file reaches the Worker bundle, so a docs-only
+# push to main has nothing to deploy.
 on:
   push:
     branches: [main]
+    paths-ignore: ["**/*.md", "docs/**", "LICENSE"]
   pull_request:
+    paths-ignore: ["**/*.md", "docs/**", "LICENSE"]
+
+# A newer push to the same PR cancels the build still running for the old head. Pushes to main are
+# never cancelled, so every merge still gets its own build and deploy.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Least privilege for GITHUB_TOKEN: nothing here writes to the repo.
 permissions:

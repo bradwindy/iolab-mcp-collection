@@ -1,14 +1,20 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": ["Renovate works once a week, in a window that closes before the Monday 17:41 NZ review run: it opens, updates and automerges PRs only from Monday 00:00 to 16:59 Pacific/Auckland. updateNotScheduled false stops it rebasing open PRs during the rest of the week, which used to re-run CI on every open PR after each merge to main. Security-alert PRs keep their any-time schedule. Ticking a PR's rebase box still works outside the window."],
   "extends": ["config:best-practices", ":semanticCommits"],
+  "timezone": "Pacific/Auckland",
+  "schedule": ["* 0-16 * * 1"],
+  "updateNotScheduled": false,
+  "automergeSchedule": ["* 0-16 * * 1"],
   "enabledManagers": ["npm", "github-actions"],
   "ignoreDeps": ["workers-oauth-provider-v0"],
   "automergeType": "pr",
   "platformAutomerge": false,
   "ignoreTests": false,
-  "rebaseWhen": "behind-base-branch",
+  "rebaseWhen": "auto",
   "lockFileMaintenance": {
-    "automerge": false
+    "automerge": true,
+    "schedule": ["* 0-16 * * 1"]
   },
   "vulnerabilityAlerts": {
     "enabled": true,
@@ -21,10 +27,18 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Minor, patch and digest updates automerge once the CI build job passes and the release is 7 days old. The build job runs typecheck, lint, workerd tests, build and a wrangler deploy dry run.",
+      "description": "Minor, patch and digest updates automerge once the CI build job passes and the release is 7 days old. The build job runs typecheck, lint, workerd tests, build and a wrangler deploy dry run. pnpm and Node minor and patch updates are included: CI installs that pnpm and Node and runs every check on them.",
       "matchManagers": ["npm", "github-actions"],
       "matchUpdateTypes": ["minor", "patch", "pinDigest", "digest"],
       "automerge": true
+    },
+    {
+      "description": "One weekly PR for every update that automerges on its own: minor, patch and digest of stable (1.0 and later) packages. 0.x, majors, version pins (updateType pin) and lock file maintenance keep their own PRs, because they are reviewed by hand or merge on their own.",
+      "matchManagers": ["npm", "github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "pinDigest", "digest"],
+      "matchCurrentVersion": "!/^[\\^~]?v?(?:0\\.|1\\.0\\.0-)/",
+      "groupName": "all non-major dependencies",
+      "groupSlug": "all-non-major"
     },
     {
       "description": "Majors stay manual.",
@@ -33,17 +47,12 @@
     },
     {
       "description": "0.x and 1.0.0 prereleases stay manual, since any bump can break.",
-      "matchCurrentVersion": "/^v?(?:0\\.|1\\.0\\.0-)/",
+      "matchCurrentVersion": "/^[\\^~]?v?(?:0\\.|1\\.0\\.0-)/",
       "automerge": false
     },
     {
       "description": "Pins have no release date, so the 7-day wait cannot apply. They stay manual.",
       "matchUpdateTypes": ["pin"],
-      "automerge": false
-    },
-    {
-      "description": "CI installs pnpm from the pnpm/action-setup version input, and Node is the Worker build runtime. Both stay manual.",
-      "matchDepNames": ["pnpm", "node"],
       "automerge": false
     },
     {
@@ -65,6 +74,13 @@
       "description": "Why ignoreDeps lists workers-oauth-provider-v0: it is a test-only npm alias pinned to @cloudflare/workers-oauth-provider 0.10.4 on purpose, so apps/gateway/test/oauth-v0-sessions.test.ts can create sessions with the old library and prove they still work on 1.x. Updating it would defeat that test. ignoreDeps also stops security-alert PRs, which bypass packageRules; this rule only records the reason.",
       "matchDepNames": ["workers-oauth-provider-v0"],
       "enabled": false
+    },
+    {
+      "description": "TypeScript majors wait on the Dependency Dashboard until someone ticks them. typescript-eslint has to support the new major first, or lint fails. The weekly run ticks the box once typescript-eslint's typescript peer range covers it.",
+      "matchPackageNames": ["typescript"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true,
+      "automerge": false
     }
   ]
 }
