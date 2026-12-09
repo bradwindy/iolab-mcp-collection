@@ -4,8 +4,8 @@ This collection's servers all follow one convention set, established by `servers
 first one built, and still the simplest reference — it needs no upstream credentials at all). Read that
 server in full before starting; this doc is the checklist, not a tutorial.
 
-A server here is a `servers/{name}/` package containing only an `McpAgent` class (`src/agent.ts`),
-its tools, and its clients — it is **not** its own deployable Worker. Every server is registered
+A server here is a `servers/{name}/` folder in the one `@iolab/servers` package, containing only an
+`McpAgent` class (`src/agent.ts`), its tools, and its clients — it is **not** its own deployable Worker. Every server is registered
 into the one gateway Worker (`apps/gateway`), which owns the `wrangler.jsonc`, the OAuth machinery,
 and the path it's served at (`/{slug}/mcp`). See §6.
 
@@ -38,31 +38,33 @@ For every API the new server wraps:
 ## 3. Scaffold the directory
 
 ```
-servers/nz-{domain}-mcp/
-├── package.json          # copy from an existing server, rename, adjust deps if needed; "exports":
-│                          # { ".": "./src/agent.ts" } is what lets the gateway import the agent class
-├── tsconfig.json          # "lib": ["es2022", "dom"] for Request/Response/crypto/console/etc — this
-│                          # package has no wrangler.jsonc of its own, so no local `wrangler types`
-├── vitest.config.ts        # points wrangler.configPath at ../../apps/gateway/wrangler.jsonc — tests
-│                          # run against the gateway's shared config, not a config of their own
-├── README.md
-├── src/
-│   ├── env.d.ts          # hand-written Env augmentation for ONLY the fields this server's own code
-│   │                     # touches directly: MCP_CACHE?: (CacheNamespace, from @iolab/mcp-kit,
-│   │                     # optional: unbound in production, where cached() uses the Cache API),
-│   │                     # CREDENTIALS_DB (D1LikeDatabase, from @iolab/credentials), ENCRYPTION_KEY,
-│   │                     # PORTAL_URL — as needed. MCP_SHARED_TOKEN/OAUTH_PROVIDER/ACCESS_* are the
-│   │                     # gateway's concern now, never this package's.
-│   ├── constants.ts       # SERVER_SLUG (must equal the credentials-table `server` column value used
-│   │                     # in apps/portal/src/manifest.ts — not the gateway's URL slug, see §7), and
-│   │                     # credential key name(s)
-│   ├── agent.ts           # McpAgent<Env, State, OAuthProps> subclass; one this.server.registerTool(...) per tool
-│   ├── clients/           # one file per upstream API — throw UpstreamHttpError on !response.ok
-│   └── tools/             # one file per tool: {name}InputShape, {name}OutputShape, and
-│   │                       # handler: (rawInput: unknown, env: Env) => Promise<ToolTextResult>
-└── test/
-    └── {tool}.test.ts       # one per tool, mocking global.fetch — bearer-auth and OAuth flow tests
-                              # now live once, consolidated, in apps/gateway/test/
+servers/
+├── package.json           # the one @iolab/servers package: add a subpath export for the new server,
+│                          # "./nz-{domain}": "./nz-{domain}-mcp/src/agent.ts". No per-server
+│                          # package.json, tsconfig.json or vitest.config.ts.
+├── types/env.d.ts         # the one Env augmentation for every server: add a field only if your
+│                          # code reads one that isn't there yet. MCP_SHARED_TOKEN/OAUTH_PROVIDER/
+│                          # ACCESS_* are the gateway's concern, never a server's.
+├── vitest.config.ts       # tests run in Node; list a test file in WORKERD_TESTS only if it needs a
+│                          # Workers-only global such as HTMLRewriter
+├── test-support/          # shared fakes: fakeKv, fakeCredentialsDb
+├── contract/              # live upstream checks, run nightly; add one keyless call for the new server
+└── nz-{domain}-mcp/
+    ├── README.md
+    ├── src/
+    │   ├── constants.ts   # SERVER_SLUG (must equal the credentials-table `server` column value used
+    │   │                  # in apps/portal/src/manifest.ts — not the gateway's URL slug, see §7), and
+    │   │                  # credential key name(s)
+    │   ├── agent.ts       # McpAgent<Env, State, OAuthProps> subclass. init() first calls
+    │   │                  # instrumentTools(this.server, "nz-{domain}", () => this.env) for per-tool
+    │   │                  # metrics, then one this.server.registerTool(...) per tool
+    │   ├── clients/       # one file per upstream API — throw UpstreamHttpError on !response.ok
+    │   └── tools/         # one file per tool: {name}InputShape, {name}OutputShape, and
+    │                      # handler: (rawInput: unknown, env: Env) => Promise<ToolTextResult>
+    └── test/
+        └── {tool}.test.ts # one per tool, stubbing fetch with vi.stubGlobal — an unstubbed fetch
+                           # throws (servers/test-setup.ts). Bearer-auth and OAuth flow tests live
+                           # once, consolidated, in apps/gateway/test/
 ```
 
 ## 4. Use the shared packages — don't reinvent them
@@ -117,8 +119,9 @@ servers/nz-{domain}-mcp/
 Servers are no longer independently deployed Workers — registering a new one is a code change to
 `apps/gateway`, not a new `wrangler.jsonc`.
 
-1. Add the workspace dependency: `apps/gateway/package.json` → `"@iolab/nz-{domain}-mcp": "workspace:*"`.
-2. `apps/gateway/src/servers.ts`: import the agent class and add one entry to the `SERVERS` array —
+1. Add the subpath export in `servers/package.json` (§3). The gateway already depends on
+   `@iolab/servers`, so there is no new dependency to add.
+2. `apps/gateway/src/servers.ts`: import the agent class from `@iolab/servers/nz-{domain}` and add one entry to the `SERVERS` array —
    `{ slug: "nz-{domain}", agent: Nz{Domain}Mcp, binding: "NZ_{DOMAIN}_MCP" }`. `slug` is the URL path
    segment (`/nz-{domain}/mcp`) — it does **not** have to match the server directory name or the
    credentials-table `SERVER_SLUG` constant (§7 covers that one), though keeping them aligned is
@@ -140,7 +143,7 @@ Servers are no longer independently deployed Workers — registering a new one i
    if the gateway has already been deployed once with the original server set.
 5. Regenerate types and verify: `cd apps/gateway && pnpm exec wrangler types && pnpm exec tsc --noEmit`.
 
-Do **not** install `@cloudflare/workers-types` in the server package itself — it needs no Workers
+Do **not** install `@cloudflare/workers-types` in the servers package — it needs no Workers
 binding types of its own beyond the minimal structural interfaces named in §3 (`CacheNamespace`,
 `D1LikeDatabase`), plus DOM lib types (`Request`/`Response`/`crypto`/`console`/etc., via
 `"lib": ["es2022", "dom"]` in `tsconfig.json`) for the ordinary web-platform APIs its code uses. The
@@ -171,19 +174,21 @@ double-check it by hand.
 ## 8. Test, deploy, verify
 
 ```bash
-cd servers/nz-{domain}-mcp
+cd servers
 pnpm exec tsc --noEmit
-pnpm exec eslint .          # from repo root: pnpm exec eslint servers/nz-{domain}-mcp
-pnpm exec vitest run        # runs against apps/gateway's shared wrangler config — see §3
+pnpm exec vitest run nz-{domain}-mcp   # just this server's tests
+pnpm run test:contract                 # live upstream calls, including the one you added
+pnpm exec eslint nz-{domain}-mcp       # or from the repo root: pnpm run lint
 
-cd ../../apps/gateway
+cd ../apps/gateway
 pnpm exec wrangler types
 pnpm exec tsc --noEmit
 pnpm exec vitest run
 pnpm exec wrangler deploy
 ```
 
-Then live-smoke-test against the deployed gateway: no-auth → 401, wrong token → 401, correct token +
+CI runs `scripts/smoke.sh` after every deploy, which covers the no-auth 401 and the OAuth metadata
+for every registered server. Then check by hand against the deployed gateway: no-auth → 401, wrong token → 401, correct token +
 `initialize` → `mcp-session-id` header + `serverInfo`, `notifications/initialized` → 202,
 `tools/list` on `/nz-{domain}/mcp` → your tool names (and no other server's), `tools/call` on at
 least one no-credential tool → real upstream data, and one credential-gated tool (if any) → the

@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { McpAgent } from "agents/mcp";
-import { READ_ONLY_OPEN_WORLD_ANNOTATIONS, type OAuthProps } from "@iolab/mcp-kit";
+import { instrumentTools, READ_ONLY_OPEN_WORLD_ANNOTATIONS, type OAuthProps } from "@iolab/mcp-kit";
 import {
   getRealtimeAlertsHandler,
   getRealtimeAlertsInputShape,
@@ -48,6 +48,7 @@ export class NzTransportMcp extends McpAgent<Env, Record<string, never>, OAuthPr
   server = new McpServer({ name: "nz-transport-mcp", version: "0.1.0" });
 
   async init() {
+    instrumentTools(this.server, "nz-transport", () => this.env);
     // --- Auckland Transport (requires the AT_SUBSCRIPTION_KEY credential) ---
 
     this.server.registerTool(

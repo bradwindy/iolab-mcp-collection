@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { McpAgent } from "agents/mcp";
-import { READ_ONLY_OPEN_WORLD_ANNOTATIONS, type OAuthProps } from "@iolab/mcp-kit";
+import { instrumentTools, READ_ONLY_OPEN_WORLD_ANNOTATIONS, type OAuthProps } from "@iolab/mcp-kit";
 import { searchPagesHandler, searchPagesInputShape, searchPagesOutputShape } from "./tools/searchPages.js";
 import { getPageHandler, getPageInputShape, getPageOutputShape } from "./tools/getPage.js";
 import { getPageMetadataHandler, getPageMetadataInputShape, getPageMetadataOutputShape } from "./tools/getPageMetadata.js";
@@ -21,6 +21,7 @@ export class WikimediaMcp extends McpAgent<Env, Record<string, never>, OAuthProp
   server = new McpServer({ name: "wikimedia-mcp", version: "0.1.0" });
 
   async init() {
+    instrumentTools(this.server, "wikimedia", () => this.env);
     this.server.registerTool(
       "wikimedia_search_pages",
       {

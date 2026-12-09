@@ -76,7 +76,7 @@
       "enabled": false
     },
     {
-      "description": "TypeScript majors wait on the Dependency Dashboard until someone ticks them. typescript-eslint has to support the new major first, or lint fails. The weekly run ticks the box once typescript-eslint's typescript peer range covers it.",
+      "description": "TypeScript majors wait on the Dependency Dashboard until someone ticks them. Two lines are in use: every workspace package type-checks with the native TypeScript 7 compiler, while the root package.json keeps typescript 6 only because typescript-eslint loads it for lint. A major for the root copy needs typescript-eslint to support it first, or lint fails. The weekly run ticks the box once typescript-eslint's typescript peer range covers it.",
       "matchPackageNames": ["typescript"],
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true,

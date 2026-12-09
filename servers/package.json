@@ -1,0 +1,37 @@
+{
+  "name": "@iolab/servers",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Every MCP server the gateway serves, one folder each (servers/<name>/src, servers/<name>/test). One package so they share one dependency set, one TypeScript run and one Vitest run. Each subpath export is one server's McpAgent subclass.",
+  "exports": {
+    "./ia": "./ia-mcp/src/agent.ts",
+    "./nz-culture": "./nz-culture-mcp/src/agent.ts",
+    "./nz-environment": "./nz-environment-mcp/src/agent.ts",
+    "./nz-geo": "./nz-geo-mcp/src/agent.ts",
+    "./nz-govt": "./nz-govt-mcp/src/agent.ts",
+    "./nz-markets": "./nz-markets-mcp/src/agent.ts",
+    "./nz-stats": "./nz-stats-mcp/src/agent.ts",
+    "./nz-transport": "./nz-transport-mcp/src/agent.ts",
+    "./wikimedia": "./wikimedia-mcp/src/agent.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:contract": "vitest run --config vitest.contract.config.ts"
+  },
+  "dependencies": {
+    "@iolab/credentials": "workspace:*",
+    "@iolab/mcp-kit": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "agents": "^0.34.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.2",
+    "fast-check": "4.11.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.169.1"
+  }
+}

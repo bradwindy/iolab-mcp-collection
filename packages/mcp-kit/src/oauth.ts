@@ -4,15 +4,10 @@ import { bearerTokenMatches } from "./auth.js";
 import { verifyAccessJwt } from "./access.js";
 import type { AccessJwtEnv } from "./access.js";
 import { logToolCalls } from "./toolLog.js";
+import type { OAuthProps } from "./props.js";
 
-/**
- * Identity surfaced to MCP tool handlers for requests that authenticated via OAuth (Access-gated
- * `/authorize`). Extends `Record<string, unknown>` (rather than a plain `{ email: string }`) so it
- * satisfies `McpAgent`'s `Props` generic constraint directly — see each server's `agent.ts`.
- */
-export interface OAuthProps extends Record<string, unknown> {
-  email: string;
-}
+export type { OAuthProps } from "./props.js";
+
 
 /** Everything `buildMultiServerOAuthWorker` needs beyond what the gateway's `Env` already declares. */
 export interface OAuthMcpEnv extends AccessJwtEnv {

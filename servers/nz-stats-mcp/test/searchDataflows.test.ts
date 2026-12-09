@@ -1,8 +1,10 @@
-import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { searchDataflowsHandler } from "../src/tools/searchDataflows.js";
 import { clearCache } from "./helpers/cache.js";
+import { createTestEnv } from "./helpers/env.js";
 import { ensureCredentialsTable, seedSubscriptionKey } from "./helpers/credentials.js";
+
+const env = createTestEnv();
 
 const FAKE_CATALOGUE_XML = `<?xml version="1.0" encoding="utf-8"?>
 <message:Structure xmlns:message="http://www.sdmx.org/resources/sdmxml/schemas/v2_1/message" xmlns:structure="http://www.sdmx.org/resources/sdmxml/schemas/v2_1/structure" xmlns:common="http://www.sdmx.org/resources/sdmxml/schemas/v2_1/common">
@@ -35,8 +37,10 @@ describe("nz_stats_search_dataflows", () => {
   });
 
   it("returns an actionable error when the subscription key credential is unset", async () => {
-    await ensureCredentialsTable(env);
-    const result = await searchDataflowsHandler({ query: "population" }, env);
+    // A fresh Env: an earlier test in this file may already have seeded a key.
+    const emptyEnv = createTestEnv();
+    await ensureCredentialsTable(emptyEnv);
+    const result = await searchDataflowsHandler({ query: "population" }, emptyEnv);
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toContain("STATS_NZ_SUBSCRIPTION_KEY");
   });

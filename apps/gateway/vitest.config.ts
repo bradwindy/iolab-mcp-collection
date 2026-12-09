@@ -2,7 +2,7 @@ import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  // See servers/*/vitest.config.ts for why: constructing every registered agent plus the shared
+  // Why 15 s: constructing every registered agent plus the shared
   // OAuth wrapper at module scope is real cold-start cost, and under heavy concurrent CI load the
   // default 5s test timeout has been observed to trip on nothing more than resource contention.
   test: { testTimeout: 15000 },

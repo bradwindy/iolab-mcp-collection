@@ -1,7 +1,7 @@
 packages:
   - "packages/*"
   - "apps/*"
-  - "servers/*"
+  - "servers"
 
 # Security floors for transitive dependencies the direct deps haven't picked up yet (pnpm audit,
 # Nov 2026). Each stays inside the major the parent package already asks for. Drop an entry once

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateEncryptionKey, setCredential } from "@iolab/credentials";
 import { searchTePapaHandler } from "../src/tools/searchTePapa.js";
 import { SERVER_SLUG, TE_PAPA_API_KEY } from "../src/constants.js";
-import { createFakeCredentialsDb } from "./fakeCredentialsDb.js";
+import { createFakeCredentialsDb } from "../../test-support/fakeCredentialsDb.js";
 
 const SAMPLE_TAXON = {
   id: 7320,

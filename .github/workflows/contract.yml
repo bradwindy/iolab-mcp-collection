@@ -1,0 +1,66 @@
+name: Upstream contracts
+
+# Nightly live checks against the public APIs the servers call (servers/contract/). Unit tests stub
+# fetch, so only a real call notices an upstream that changed shape, moved or started blocking.
+# A failed nightly run opens an issue (or comments on the open one) so it is seen.
+on:
+  schedule:
+    # 15:30 UTC is 03:30 or 04:30 in New Zealand, outside Renovate's Monday window.
+    - cron: "30 15 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: ["servers/contract/**", "servers/vitest.contract.config.ts", ".github/workflows/contract.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.25.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run live upstream checks
+        run: pnpm --filter @iolab/servers run test:contract
+
+  report:
+    name: Open an issue on failure
+    needs: contract
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the contract-failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Nightly upstream contract checks failed"
+          existing="$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "map(select(.title == \"$title\" and (.pull_request | not))) | .[0].number // empty")"
+          body="The nightly live checks failed: $RUN_URL. Open the run to see which upstream changed or is down. Close this issue once it passes again."
+          if [ -n "$existing" ]; then
+            gh api "repos/$REPO/issues/$existing/comments" -f body="Failed again: $RUN_URL"
+          else
+            gh api "repos/$REPO/issues" -f title="$title" -f body="$body"
+          fi

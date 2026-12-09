@@ -328,3 +328,39 @@ branch-only workflow could read them. Environment secrets behind a main-only bra
 This job only deploys the gateway's Worker code and its custom domain route — it never touches
 secrets, which persist from the manual initial setup above and don't need to be reset on every
 deploy.
+
+After the deploy, the job runs `scripts/smoke.sh https://mcp.<DEPLOY_DOMAIN>`. It needs no token: it
+checks the landing page, the OAuth metadata, and that every `/{slug}/mcp` answers 401 with its own
+`resource_metadata`. You can run it by hand the same way. If it fails, the broken version is
+already live, so roll back first and look second:
+
+```bash
+cd apps/gateway
+pnpm exec wrangler deployments list   # find the last good version
+pnpm exec wrangler rollback           # or: wrangler rollback <version-id>
+```
+
+## Nightly upstream checks
+
+`.github/workflows/contract.yml` runs `pnpm --filter @iolab/servers run test:contract` every night:
+one real call to each keyless upstream API (`servers/contract/`). When it fails it opens an issue
+titled "Nightly upstream contract checks failed", or comments on the open one. It needs no secrets.
+Tools that need an upstream key are not covered, because those keys live only in the encrypted
+credentials store.
+
+## Per-tool metrics
+
+Every tool call writes one data point to the Workers Analytics Engine dataset
+`iolab_mcp_tool_calls` (the `TOOL_METRICS` binding in `apps/gateway/wrangler.jsonc`, created on the
+first write). Query it with the SQL API, using a token with **Account Analytics: Read**:
+
+```bash
+curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/analytics_engine/sql" \
+  -H "Authorization: Bearer $TOKEN" \
+  --data "SELECT blob1 AS server, blob2 AS tool, SUM(_sample_interval) AS calls,
+          quantileExactWeighted(0.95)(double1, _sample_interval) AS p95_ms
+          FROM iolab_mcp_tool_calls WHERE timestamp > NOW() - INTERVAL '7' DAY
+          GROUP BY server, tool ORDER BY p95_ms DESC"
+```
+
+The columns are listed in `packages/mcp-kit/src/metrics.ts`.

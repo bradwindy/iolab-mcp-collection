@@ -10,8 +10,19 @@ function defaultRetryOn(response: Response | undefined): boolean {
   return response.status === 429 || response.status >= 500;
 }
 
+/**
+ * How `fetchWithBackoff` waits between attempts. Production never touches this. Test setup files
+ * swap `sleep` for one that resolves at once, so the many "upstream failed, retried, then gave up"
+ * tests do not each spend seconds asleep (they used to take 98 of the suite's 102 seconds). The
+ * delays themselves are still covered by this package's own retry tests. A test hook only:
+ * production code must never change it.
+ */
+export const retryClock: { sleep: (ms: number) => Promise<void> } = {
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
+
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return retryClock.sleep(ms);
 }
 
 async function backoffDelay(
