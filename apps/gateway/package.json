@@ -31,7 +31,7 @@
     "@cloudflare/vitest-plugin": "1.10.2",
     "@cloudflare/workers-oauth-provider": "1.4.0",
     "jose": "6.2.19",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "vitest": "5.1.2",
     "workers-oauth-provider-v0": "npm:@cloudflare/workers-oauth-provider@0.10.4",
     "wrangler": "4.169.1"
