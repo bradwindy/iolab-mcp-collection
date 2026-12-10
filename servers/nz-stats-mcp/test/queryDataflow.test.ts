@@ -1,8 +1,10 @@
-import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryDataflowHandler } from "../src/tools/queryDataflow.js";
 import { clearCache } from "./helpers/cache.js";
+import { createTestEnv } from "./helpers/env.js";
 import { ensureCredentialsTable, seedSubscriptionKey } from "./helpers/credentials.js";
+
+const env = createTestEnv();
 
 function fakeSdmxJson() {
   return {
@@ -38,8 +40,10 @@ describe("nz_stats_query_dataflow", () => {
   });
 
   it("returns an actionable error when the subscription key credential is unset", async () => {
-    await ensureCredentialsTable(env);
-    const result = await queryDataflowHandler({ dataflow_id: "AGR_AGR_001" }, env);
+    // A fresh Env: an earlier test in this file may already have seeded a key.
+    const emptyEnv = createTestEnv();
+    await ensureCredentialsTable(emptyEnv);
+    const result = await queryDataflowHandler({ dataflow_id: "AGR_AGR_001" }, emptyEnv);
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toContain("STATS_NZ_SUBSCRIPTION_KEY");
   });

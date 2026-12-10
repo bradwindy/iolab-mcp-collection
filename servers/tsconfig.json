@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2022", "dom"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": ["types/**/*.d.ts", "*/src/**/*.ts", "*/test/**/*.ts", "vitest.config.ts", "vitest.contract.config.ts", "test-setup.ts", "contract/**/*.ts"]
+}

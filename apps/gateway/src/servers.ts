@@ -1,13 +1,13 @@
-import type { McpServerRegistration } from "@iolab/mcp-kit";
-import { InternetArchiveMcp } from "@iolab/ia-mcp";
-import { NzCultureMcp } from "@iolab/nz-culture-mcp";
-import { NzEnvironmentMcp } from "@iolab/nz-environment-mcp";
-import { NzGeoMcp } from "@iolab/nz-geo-mcp";
-import { NzGovtMcp } from "@iolab/nz-govt-mcp";
-import { NzMarketsMcp } from "@iolab/nz-markets-mcp";
-import { NzStatsMcp } from "@iolab/nz-stats-mcp";
-import { NzTransportMcp } from "@iolab/nz-transport-mcp";
-import { WikimediaMcp } from "@iolab/wikimedia-mcp";
+import type { McpServerRegistration } from "@iolab/mcp-kit/oauth";
+import { InternetArchiveMcp } from "@iolab/servers/ia";
+import { NzCultureMcp } from "@iolab/servers/nz-culture";
+import { NzEnvironmentMcp } from "@iolab/servers/nz-environment";
+import { NzGeoMcp } from "@iolab/servers/nz-geo";
+import { NzGovtMcp } from "@iolab/servers/nz-govt";
+import { NzMarketsMcp } from "@iolab/servers/nz-markets";
+import { NzStatsMcp } from "@iolab/servers/nz-stats";
+import { NzTransportMcp } from "@iolab/servers/nz-transport";
+import { WikimediaMcp } from "@iolab/servers/wikimedia";
 
 // Re-exported so src/index.ts can name every Durable Object class as a top-level export — required
 // by wrangler.jsonc's durable_objects.bindings[].class_name, which must resolve against the

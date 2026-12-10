@@ -92,3 +92,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           DEPLOY_DOMAIN: ${{ secrets.DEPLOY_DOMAIN }}
         run: ./scripts/deploy.sh apps/gateway
+
+      # Checks the live gateway the way a client sees it before signing in: landing page, OAuth
+      # metadata, and a 401 with the right challenge on every /{slug}/mcp. Needs no secret beyond
+      # the domain. A failure here means the deploy is live but broken: roll back with
+      # `wrangler rollback` (see docs/SETUP.md) while you look.
+      - name: Smoke test the live gateway
+        env:
+          DEPLOY_DOMAIN: ${{ secrets.DEPLOY_DOMAIN }}
+        run: ./scripts/smoke.sh "https://mcp.${DEPLOY_DOMAIN}"

@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateEncryptionKey, setCredential } from "@iolab/credentials";
 import { getElectricityDispatchHandler } from "../src/tools/getElectricityDispatch.js";
 import { EA_DISPATCH_API_KEY, SERVER_SLUG } from "../src/constants.js";
-import { createFakeCredentialsDb } from "./fakeCredentialsDb.js";
-import { createFakeKv } from "./fakeKv.js";
+import { createFakeCredentialsDb } from "../../test-support/fakeCredentialsDb.js";
+import { createFakeKv } from "../../test-support/fakeKv.js";
 
 const SAMPLE_RECORDS = [
   {

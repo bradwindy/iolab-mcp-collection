@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateEncryptionKey, setCredential } from "@iolab/credentials";
 import { getTePapaItemHandler } from "../src/tools/getTePapaItem.js";
 import { SERVER_SLUG, TE_PAPA_API_KEY } from "../src/constants.js";
-import { createFakeCredentialsDb } from "./fakeCredentialsDb.js";
+import { createFakeCredentialsDb } from "../../test-support/fakeCredentialsDb.js";
 
 function createFakeCache() {
   const store = new Map<string, string>();

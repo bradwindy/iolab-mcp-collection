@@ -107,10 +107,10 @@ those URLs as secrets**.
 ## Development
 
 ```bash
-pnpm install          # from the repo root — installs all workspace packages
-pnpm --filter @iolab/nz-environment-mcp typecheck
-pnpm --filter @iolab/nz-environment-mcp test
-pnpm --filter @iolab/nz-environment-mcp dev
+pnpm install                                   # from the repo root
+pnpm --filter @iolab/servers typecheck         # every server is one package
+(cd servers && pnpm exec vitest run nz-environment-mcp)  # just this server's tests
+(cd apps/gateway && pnpm exec wrangler dev)      # run it locally, at /nz-environment/mcp
 ```
 
 Copy `.dev.vars.example` to `.dev.vars` and fill in a real `MCP_SHARED_TOKEN` and a generated

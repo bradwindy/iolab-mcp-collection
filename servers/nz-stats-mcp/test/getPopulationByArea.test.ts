@@ -1,8 +1,10 @@
-import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPopulationByAreaHandler } from "../src/tools/getPopulationByArea.js";
 import { clearCache } from "./helpers/cache.js";
+import { createTestEnv } from "./helpers/env.js";
 import { ensureCredentialsTable, seedSubscriptionKey } from "./helpers/credentials.js";
+
+const env = createTestEnv();
 
 /**
  * A plausible SDMX-JSON data message for POPES_SUB_004, built against the real Aotearoa Data
@@ -71,8 +73,10 @@ describe("nz_stats_get_population_by_area", () => {
   });
 
   it("returns an actionable error when the subscription key credential is unset", async () => {
-    await ensureCredentialsTable(env);
-    const result = await getPopulationByAreaHandler({}, env);
+    // A fresh Env: an earlier test in this file may already have seeded a key.
+    const emptyEnv = createTestEnv();
+    await ensureCredentialsTable(emptyEnv);
+    const result = await getPopulationByAreaHandler({}, emptyEnv);
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toContain("STATS_NZ_SUBSCRIPTION_KEY");
   });

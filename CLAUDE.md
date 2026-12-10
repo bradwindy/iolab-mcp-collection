@@ -4,38 +4,55 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-pnpm workspace monorepo (`packages/*`, `apps/*`, `servers/*`). Root scripts run across every package:
+pnpm workspace monorepo (`packages/*`, `apps/*`, and `servers`, which is **one** package,
+`@iolab/servers`, holding every MCP server in its own folder). Root scripts run every package in
+parallel:
 
 - `pnpm install`
 - `pnpm run lint` — eslint across the repo
 - `pnpm run typecheck` — per package: `tsc --noEmit`, except `apps/gateway` which runs
-  `wrangler types && tsc --noEmit` first. Only `apps/gateway` has a `wrangler.jsonc` — every other
-  package (`servers/*`, `apps/portal`) gets its Workers-runtime global types (`Request`, `Response`,
+  `wrangler types && tsc --noEmit` first. Packages use **TypeScript 7** (the native compiler, about
+  3 s for the repo). The root keeps TypeScript 6 only because typescript-eslint does not support 7
+  yet; see `renovate.json`. Only `apps/gateway` has a `wrangler.jsonc` — every other
+  package (`servers`, `apps/portal`) gets its Workers-runtime global types (`Request`, `Response`,
   `crypto`, `console`, etc.) from `"lib": ["es2022", "dom"]` in its own `tsconfig.json`, and hand-types
   only the specific `Env` fields its own code touches (see Architecture, below) — never Workers
   binding types like `KVNamespace`/`D1Database` directly. Re-run `wrangler types` in `apps/gateway`
   after touching its `wrangler.jsonc`; a stale `worker-configuration.d.ts` is a common source of
   false type errors there.
-- `pnpm run test` — per package: `vitest run`. Every package except `apps/portal` runs against a real
-  `workerd` runtime via `@cloudflare/vitest-plugin`, not mocks — including `servers/*`, whose
-  `vitest.config.ts` points `wrangler.configPath` at `../../apps/gateway/wrangler.jsonc` (they have no
-  wrangler config of their own; see Architecture). `apps/portal`'s tests run under plain Node vitest
-  instead, since its Hono app can be exercised directly via `.request()` with no Workers runtime
-  needed — and because `@iolab/mcp-kit`'s main barrel pulls in `@cloudflare/workers-oauth-provider`,
-  whose dist bundle imports `cloudflare:workers` at module scope and breaks under plain Node; the
-  portal imports the Access-JWT check it needs via the dedicated `@iolab/mcp-kit/access` subpath
-  instead (see `packages/mcp-kit/src/access.ts`'s top comment for the full story).
+- `pnpm run test` — per package: `vitest run`, about 15-20 s for everything. Where each package's
+  tests run:
+  - `servers`: two Vitest projects (`servers/vitest.config.ts`). Almost every test file calls a tool
+    handler with a stubbed `fetch` and a fake `Env`, and runs in **plain Node** with `isolate: false`
+    (about 1 s for 500+ tests). Only files that need `HTMLRewriter` run in `workerd`, listed in
+    `WORKERD_TESTS` there. A new test file runs in Node unless you add it to that list.
+    `servers/test-setup.ts` makes retry back-off waits instant (`retryClock` in mcp-kit) and makes
+    any unstubbed `fetch` throw, so a test can never reach the network by accident. Shared fakes
+    (`fakeKv`, `fakeCredentialsDb`) live in `servers/test-support/`. With `isolate: false`, a test
+    file must not keep state at module scope that another file could see.
+  - `apps/gateway`: real `workerd` via `@cloudflare/vitest-plugin`.
+  - `packages/mcp-kit`, `packages/credentials`: plain Node (no vitest config). There is no Cache API
+    there, so `edgeCache` tests inject a fake `storage`.
+  - `apps/portal`: plain Node, since its Hono app can be exercised directly via `.request()`.
+  - Anything that runs in Node must not import `@iolab/mcp-kit/oauth`: it pulls in
+    `@cloudflare/workers-oauth-provider`, whose dist bundle imports `cloudflare:workers` at module
+    scope. The main `@iolab/mcp-kit` barrel leaves it out for that reason, and the gateway imports it
+    from the `@iolab/mcp-kit/oauth` subpath. The portal imports its Access-JWT check from
+    `@iolab/mcp-kit/access` (see `packages/mcp-kit/src/access.ts`'s top comment).
+- `pnpm --filter @iolab/servers run test:contract` — live calls to the keyless upstream APIs
+  (`servers/contract/`). Not part of `pnpm run test`. Runs nightly in `.github/workflows/contract.yml`,
+  which opens an issue when it fails.
 - `pnpm run build`
 - `pnpm run deploy:all` / `cd apps/gateway && pnpm run deploy` — deploys the one gateway Worker. No
-  other package has its own `deploy` script anymore.
+  other package has its own `deploy` script anymore. CI runs `scripts/smoke.sh` against the live
+  gateway after every deploy.
 
-Work on one package with `pnpm --filter @iolab/<name> <script>` (package names: `nz-govt-mcp`,
-`nz-culture-mcp`, `nz-stats-mcp`, `nz-geo-mcp`, `nz-environment-mcp`, `nz-transport-mcp`,
-`nz-markets-mcp`, `ia-mcp`, `wikimedia-mcp`, `gateway`, `portal`, `credentials`, `mcp-kit`), or `cd`
-into `servers/<name>`, `apps/gateway`, `apps/portal`, or `packages/<name>` and run directly.
+Work on one package with `pnpm --filter @iolab/<name> <script>` (package names: `servers`,
+`gateway`, `portal`, `credentials`, `mcp-kit`), or `cd` into `servers`, `apps/gateway`,
+`apps/portal`, or `packages/<name>` and run directly.
 
-Run one test file: `cd servers/<name> && pnpm exec vitest run test/<file>.test.ts`. Filter by test name
-with `-t "<name>"`. OAuth/bearer-auth/path-routing tests live once, consolidated, in
+Run one test file: `cd servers && pnpm exec vitest run <name>-mcp/test/<file>.test.ts`. Filter by
+test name with `-t "<name>"`. OAuth/bearer-auth/path-routing tests live once, consolidated, in
 `apps/gateway/test/` — not per-server anymore.
 
 ## Architecture
@@ -63,9 +80,10 @@ server plus the credential-management portal, sharing three packages:
   the note on Access scoping below. `/` (outside `/admin`) is a separate, minimal, public landing page
   with no server list, no credential status, and no secrets.
 
-Each server (`servers/*`) is a Durable-Object-backed `McpAgent` (Cloudflare Agents SDK), but is **not**
-its own Worker — it's a package exporting only an `McpAgent` subclass (`"exports": { ".":
-"./src/agent.ts" }`), registered into the gateway's server list (`apps/gateway/src/servers.ts`) and
+Each server (`servers/<name>-mcp/`) is a Durable-Object-backed `McpAgent` (Cloudflare Agents SDK), but
+is **not** its own Worker or its own package — every server is a folder in the one `@iolab/servers`
+package, which exports each server's `McpAgent` subclass at its own subpath (`"./nz-govt":
+"./nz-govt-mcp/src/agent.ts"`, imported as `@iolab/servers/nz-govt`), registered into the gateway's server list (`apps/gateway/src/servers.ts`) and
 served over Streamable HTTP at `/{slug}/mcp` (e.g. `/nz-govt/mcp`) by
 `buildMultiServerOAuthWorker` — one shared `OAuthAuthorizationServer` for every registered server, plus
 one `OAuthResourceServer` per `/{slug}/mcp` (`@cloudflare/workers-oauth-provider` 1.x role classes).
@@ -97,16 +115,27 @@ don't "clean up" either without reading why they're there.
 Tool handlers have the signature `(rawInput: unknown, env: Env) => Promise<ToolTextResult>`, registered
 onto the agent's `McpServer` in `src/agent.ts`, whose `McpAgent` subclass takes the shared `OAuthProps`
 (`{ email: string }`) as its Props generic — populated only for OAuth-authenticated requests, empty for
-the bearer bypass.
+the bearer bypass. Each agent's `init()` first calls `instrumentTools(this.server, "<slug>", () =>
+this.env)` (`packages/mcp-kit/src/metrics.ts`), which writes one Workers Analytics Engine data point
+per tool call (server, tool, outcome, duration, result size) to the `TOOL_METRICS` binding, dataset
+`iolab_mcp_tool_calls`. It writes nothing when the binding is absent (tests) and never fails a call.
+The metrics.ts header has a SQL query for p50/p95 per tool.
 
-Each `servers/*` package's own `src/env.d.ts` hand-types only the `Env` fields its own tool/client code
-touches directly — `MCP_CACHE?: CacheNamespace` (from `@iolab/mcp-kit`; optional and deliberately
+Caching: `cached()` checks a small per-isolate memory layer (LRU, at most 60 s per entry, never past
+the entry's own expiry) before the Workers Cache API. Concurrent calls for the same key are
+deliberately not joined: a call waiting on a fetch another Durable Object or request started can
+fail or hang in workerd (see the comment on `cached`).
+
+`servers/types/env.d.ts` (one file for every server, since they are one TypeScript program)
+hand-types only the `Env` fields server tool/client code touches directly — `MCP_CACHE?: CacheNamespace` (from `@iolab/mcp-kit`; optional and deliberately
 **unbound in production**, so `cached()` uses the Workers Cache API, never KV — tests inject a fake
 through it) and `CREDENTIALS_DB:
 D1LikeDatabase` (from `@iolab/credentials`) if it caches or needs upstream credentials,
 `ENCRYPTION_KEY`/`PORTAL_URL` if it needs credentials. `MCP_SHARED_TOKEN`, `OAUTH_PROVIDER`, and every
-`ACCESS_*` field are the gateway's concern exclusively now — a server package never references them,
-and its `env.d.ts` never declares them. `apps/gateway/src/env.d.ts` is the one place all of the
+`ACCESS_*` field are the gateway's concern exclusively now — server code never references them,
+and `servers/types/env.d.ts` never declares them. `TOOL_METRICS` is declared there as an optional
+`AnalyticsEngineLike`. The gateway gets its own `TOOL_METRICS` type from `wrangler types`, so
+`apps/gateway/src/env.d.ts` must not declare it again. `apps/gateway/src/env.d.ts` is the one place all of the
 above, plus those gateway-only fields, are declared together (this is now the **only** hand-typed-Env
 file that matters for secrets — every other package hand-types a strict subset).
 

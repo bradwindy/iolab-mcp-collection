@@ -95,8 +95,8 @@ research questions it can answer.
   secret shared across the whole gateway. The portal writes; each server reads and decrypts at
   request time. Neither the repo nor any AI agent that helped build it ever saw a real upstream key —
   Cloudflare secrets are write-only by design.
-- **MCP servers** (`servers/*`): each is a package exporting only an `McpAgent` subclass (no
-  `wrangler.jsonc`, no independent deploy) served at its own path — `/{slug}/mcp` — on the gateway.
+- **MCP servers** (`servers/<name>-mcp/`): one `@iolab/servers` package, with each server exporting only an
+  `McpAgent` subclass at its own subpath (no `wrangler.jsonc`, no independent deploy) served at its own path — `/{slug}/mcp` — on the gateway.
   That path accepts a shared bearer token (`MCP_SHARED_TOKEN`), checked in application code before
   the request reaches the MCP handler — this is what Claude Code uses, since it connects
   server-to-server and can't complete an interactive login. It also accepts an OAuth 2.1 + PKCE access

@@ -79,9 +79,10 @@ No signup, no key. Public ArcGIS REST service directory at
 ## Local development
 
 ```bash
-cp .dev.vars.example .dev.vars   # fill in MCP_SHARED_TOKEN and ENCRYPTION_KEY
-pnpm --filter @iolab/nz-geo-mcp dev
-pnpm --filter @iolab/nz-geo-mcp test
+pnpm install                                   # from the repo root
+pnpm --filter @iolab/servers typecheck         # every server is one package
+(cd servers && pnpm exec vitest run nz-geo-mcp)  # just this server's tests
+(cd apps/gateway && pnpm exec wrangler dev)      # run it locally, at /nz-geo/mcp
 ```
 
 `ENCRYPTION_KEY` must match the value used across every server that shares the collection's D1

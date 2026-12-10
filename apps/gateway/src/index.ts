@@ -1,4 +1,4 @@
-import { buildMultiServerOAuthWorker } from "@iolab/mcp-kit";
+import { buildMultiServerOAuthWorker } from "@iolab/mcp-kit/oauth";
 import { app as portal } from "@iolab/portal";
 import {
   SERVERS,

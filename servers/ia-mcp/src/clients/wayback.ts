@@ -260,15 +260,51 @@ export async function queryCdx(
   return { rows, hasMore };
 }
 
-/** `YYYYMMDDHHMMSS` -> ISO 8601. CDX timestamps are always UTC, always this exact 14-digit shape. */
+/**
+ * A Wayback timestamp (YYYY[MMDDhhmmss], any length from 4 to 14 digits) as an ISO 8601 instant.
+ * A partial timestamp means the start of the period it names, the way Wayback reads one: "2020"
+ * is 2020-01-01T00:00:00Z and "202006" is 2020-06-01T00:00:00Z (see `padCdxTimestamp`). Before
+ * this, "2020" became "2020--T00:00:00Z" and the nearest-capture tool failed on year-only dates.
+ */
 export function cdxTimestampToIso(timestamp: string): string {
-  const y = timestamp.slice(0, 4);
-  const mo = timestamp.slice(4, 6);
-  const d = timestamp.slice(6, 8);
-  const h = timestamp.slice(8, 10) || "00";
-  const mi = timestamp.slice(10, 12) || "00";
-  const s = timestamp.slice(12, 14) || "00";
+  const full = padCdxTimestamp(timestamp.slice(0, 14));
+  const y = full.slice(0, 4);
+  const mo = full.slice(4, 6);
+  const d = full.slice(6, 8);
+  const h = full.slice(8, 10);
+  const mi = full.slice(10, 12);
+  const s = full.slice(12, 14);
   return `${y}-${mo}-${d}T${h}:${mi}:${s}Z`;
+}
+
+/**
+ * A partial Wayback timestamp padded to the full 14 digits of the start of its period ("2020" ->
+ * "20200101000000"). Pass this, not the partial value, as a CDX `from`/`to` bound wherever the
+ * same date is also compared as an instant: CDX pads a partial `to` *up* to the end of the period,
+ * so `to=2020` would include captures from all of 2020.
+ *
+ * Each field is filled on its own, and a full 14-digit timestamp is checked the same way. A field cut after its first digit gets a 0 ("20201" is October,
+ * "2020063" is June 30th), a missing month or day is 01, and the result is always a real date: a
+ * month above 12 becomes 12, a day past the month's end becomes its last day, and an hour, minute or
+ * second out of range becomes 23 or 59.
+ */
+export function padCdxTimestamp(timestamp: string): string {
+  const field = (start: number, empty: string) => {
+    const part = timestamp.slice(start, start + 2);
+    return part.length === 0 ? empty : part.padEnd(2, "0");
+  };
+  const year = Number(timestamp.slice(0, 4));
+  const month = Math.min(Math.max(Number(field(4, "01")), 1), 12);
+  // setUTCFullYear, not Date.UTC, which reads years 0-99 as 1900-1999.
+  const monthEnd = new Date(0);
+  monthEnd.setUTCFullYear(year, month, 0);
+  const lastDay = monthEnd.getUTCDate();
+  const day = Math.min(Math.max(Number(field(6, "01")), 1), lastDay);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const hour = Math.min(Number(field(8, "00")), 23);
+  const minute = Math.min(Number(field(10, "00")), 59);
+  const second = Math.min(Number(field(12, "00")), 59);
+  return `${timestamp.slice(0, 4)}${two(month)}${two(day)}${two(hour)}${two(minute)}${two(second)}`;
 }
 
 export function archivedUrl(timestamp: string, original: string): string {

@@ -87,11 +87,11 @@ Reference docs: [developer portal](https://dev-portal.at.govt.nz/) ·
 
 ## Development
 
-```
-pnpm install   # from the monorepo root
-pnpm --filter @iolab/nz-transport-mcp typecheck
-pnpm --filter @iolab/nz-transport-mcp test
-pnpm --filter @iolab/nz-transport-mcp dev
+```bash
+pnpm install                                   # from the repo root
+pnpm --filter @iolab/servers typecheck         # every server is one package
+(cd servers && pnpm exec vitest run nz-transport-mcp)  # just this server's tests
+(cd apps/gateway && pnpm exec wrangler dev)      # run it locally, at /nz-transport/mcp
 ```
 
 See `.dev.vars.example` for the local secrets `wrangler dev` expects.

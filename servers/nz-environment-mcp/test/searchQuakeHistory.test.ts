@@ -7,7 +7,8 @@ const ROW =
   "2026p428526|2026-06-08T13:19:05|-43.147|170.943|5.0|GNS|GNS|GNS|2026p428526|MLv|4.9|GNS|45 km south of Hokitika|earthquake";
 
 function textResponse(rows: string[], status = 200) {
-  const body = rows.length > 0 ? [HEADER, ...rows].join("\n") : "";
+  // A 204 may not carry a body: Node's Response refuses one outright (workerd let it slide).
+  const body = status === 204 ? null : rows.length > 0 ? [HEADER, ...rows].join("\n") : "";
   return new Response(body, { status, headers: { "content-type": "text/plain" } });
 }
 

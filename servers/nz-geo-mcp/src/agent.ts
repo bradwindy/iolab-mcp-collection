@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { McpAgent } from "agents/mcp";
-import { READ_ONLY_OPEN_WORLD_ANNOTATIONS, type OAuthProps } from "@iolab/mcp-kit";
+import { instrumentTools, READ_ONLY_OPEN_WORLD_ANNOTATIONS, type OAuthProps } from "@iolab/mcp-kit";
 import { queryLdsLayerHandler, queryLdsLayerInputShape, queryLdsLayerOutputShape } from "./tools/queryLdsLayer.js";
 import { getParcelHandler, getParcelInputShape, getParcelOutputShape } from "./tools/getParcel.js";
 import {
@@ -28,6 +28,7 @@ export class NzGeoMcp extends McpAgent<Env, Record<string, never>, OAuthProps> {
   server = new McpServer({ name: "nz-geo-mcp", version: "0.1.0" });
 
   async init() {
+    instrumentTools(this.server, "nz-geo", () => this.env);
     // --- LINZ Data Service (needs LINZ_API_KEY) ---------------------------------------------
 
     this.server.registerTool(

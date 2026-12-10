@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Deploys one server/portal package. wrangler.jsonc commits a "yourdomain.com" placeholder in its
+# Deploys the gateway Worker (the only deployable package). wrangler.jsonc commits a "yourdomain.com" placeholder in its
 # custom-domain route (see docs/SETUP.md) so the operator's real domain never touches the repo;
 # this script substitutes the real value from the DEPLOY_DOMAIN env var into a gitignored, generated
 # copy of that config before calling `wrangler deploy`, so the placeholder is the only thing committed.
 #
-# Usage: scripts/deploy.sh <package-dir>   e.g. scripts/deploy.sh servers/nz-govt-mcp
+# Usage: scripts/deploy.sh apps/gateway
 
 pkg_dir="$1"
 : "${DEPLOY_DOMAIN:?DEPLOY_DOMAIN env var is required}"

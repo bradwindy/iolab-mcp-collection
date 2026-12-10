@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { McpAgent } from "agents/mcp";
-import { READ_ONLY_OPEN_WORLD_ANNOTATIONS, type OAuthProps } from "@iolab/mcp-kit";
+import { instrumentTools, READ_ONLY_OPEN_WORLD_ANNOTATIONS, type OAuthProps } from "@iolab/mcp-kit";
 import { searchQuakesHandler, searchQuakesInputShape, searchQuakesOutputShape } from "./tools/searchQuakes.js";
 import {
   getQuakeRevisionHistoryHandler,
@@ -40,6 +40,7 @@ export class NzEnvironmentMcp extends McpAgent<Env, Record<string, never>, OAuth
   server = new McpServer({ name: "nz-environment-mcp", version: "0.1.0" });
 
   async init() {
+    instrumentTools(this.server, "nz-environment", () => this.env);
     this.server.registerTool(
       "nz_env_search_quakes",
       {

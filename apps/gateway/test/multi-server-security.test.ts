@@ -1,6 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { validatePkceS256 } from "@iolab/mcp-kit";
+import { validatePkceS256 } from "@iolab/mcp-kit/oauth";
 import { __setAccessJwksResolverForTesting } from "@iolab/mcp-kit/access";
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from "jose";
 

@@ -155,3 +155,108 @@ describe("edgeCache", () => {
     }
   });
 });
+
+describe("edgeCache memory layer", () => {
+  function countingStorage() {
+    const entries = new Map<string, Response>();
+    const storage: EdgeCacheStorage & { matches: number } = {
+      matches: 0,
+      async match(request) {
+        storage.matches += 1;
+        return entries.get(String(request))?.clone();
+      },
+      async put(request, response) {
+        entries.set(String(request), response);
+      },
+    };
+    return storage;
+  }
+
+  it("answers a repeat read from memory without asking the Cache API again", async () => {
+    const storage = countingStorage();
+    const cache = edgeCache(storage);
+
+    await cache.put("k", '{"v":1}', { expirationTtl: 60 });
+    expect(await cache.get("k")).toBe('{"v":1}');
+    expect(await cache.get("k")).toBe('{"v":1}');
+
+    expect(storage.matches).toBe(0);
+  });
+
+  it("never serves a memory entry past the TTL it was stored with", async () => {
+    let clock = 0;
+    const storage = countingStorage();
+    const cache = edgeCache(storage, { now: () => clock });
+
+    await cache.put("k", '{"v":1}', { expirationTtl: 10 });
+    clock = 10_001;
+    await cache.get("k");
+
+    expect(storage.matches).toBe(1);
+  });
+
+  it("copies a Cache API hit into memory for at most maxHitTtlSeconds", async () => {
+    let clock = 0;
+    const storage = countingStorage();
+    await edgeCache(storage).put("k", '{"v":1}', { expirationTtl: 3600 });
+    const cache = edgeCache(storage, { now: () => clock, maxHitTtlSeconds: 30 });
+
+    await cache.get("k");
+    await cache.get("k");
+    expect(storage.matches).toBe(1);
+
+    clock = 30_001;
+    await cache.get("k");
+    expect(storage.matches).toBe(2);
+  });
+
+  it("keeps a Cache API hit in memory only for the time its entry has left", async () => {
+    let clock = 0;
+    const storage = countingStorage();
+    await edgeCache(storage, { now: () => clock }).put("k", '{"v":1}', { expirationTtl: 60 });
+    const otherIsolate = edgeCache(storage, { now: () => clock });
+
+    clock = 55_000; // 5 s left on the entry
+    await otherIsolate.get("k");
+    clock = 59_000;
+    await otherIsolate.get("k");
+    expect(storage.matches).toBe(1);
+
+    clock = 60_001; // past the entry's expiry: memory must not answer
+    await otherIsolate.get("k");
+    expect(storage.matches).toBe(2);
+  });
+
+  it("does not keep a Cache API hit with no known expiry in memory", async () => {
+    const storage = countingStorage();
+    await storage.put("https://mcp-cache.internal/k", new Response("1", { headers: { "cache-control": "max-age=3600" } }));
+    const cache = edgeCache(storage);
+
+    await cache.get("k");
+    await cache.get("k");
+    expect(storage.matches).toBe(2);
+  });
+
+  it("evicts the least recently used entry once full", async () => {
+    const storage = countingStorage();
+    const cache = edgeCache(storage, { maxEntries: 2 });
+
+    await cache.put("a", "1", { expirationTtl: 60 });
+    await cache.put("b", "2", { expirationTtl: 60 });
+    await cache.get("a");
+    await cache.put("c", "3", { expirationTtl: 60 });
+    storage.matches = 0;
+
+    await cache.get("a");
+    await cache.get("c");
+    expect(storage.matches).toBe(0);
+    await cache.get("b");
+    expect(storage.matches).toBe(1);
+  });
+
+  it("keeps nothing in memory when the runtime has no Cache API", async () => {
+    const cache = edgeCache();
+    await cache.put("k", "1", { expirationTtl: 60 });
+    expect(await cache.get("k")).toBeNull();
+  });
+});

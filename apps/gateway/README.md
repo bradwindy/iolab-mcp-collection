@@ -7,13 +7,13 @@ The one deployed Cloudflare Worker for the whole collection. Owns:
 - `src/servers.ts` — the server registry: URL slug → agent class → Durable Object binding name. This
   is what `src/index.ts` and `wrangler.jsonc`'s bindings both derive from; see
   [`docs/ADDING_A_SERVER.md`](../../docs/ADDING_A_SERVER.md) §6 for how to register a new server.
-- `src/index.ts` — composes `buildMultiServerOAuthWorker` (`@iolab/mcp-kit`) over the registry and
+- `src/index.ts` — composes `buildMultiServerOAuthWorker` (`@iolab/mcp-kit/oauth`) over the registry and
   the mounted portal (`@iolab/portal`). Re-exports every registered Durable Object class, since
   `wrangler.jsonc`'s `durable_objects.bindings[].class_name` must resolve against a top-level export
   of this module.
 - `src/env.d.ts` — the one place every secret (`MCP_SHARED_TOKEN`, `PORTAL_URL`, `ENCRYPTION_KEY`,
-  `BASE_DOMAIN`, `ACCESS_*`, `WAYBACK_PROXY_*`) is hand-typed. No `servers/*` package or
-  `apps/portal` declares these anymore — see [`CLAUDE.md`](../../CLAUDE.md) for the full split.
+  `BASE_DOMAIN`, `ACCESS_*`, `WAYBACK_PROXY_*`) is hand-typed. Neither `servers` nor
+  `apps/portal` declares these — see [`CLAUDE.md`](../../CLAUDE.md) for the full split.
 
 See [`docs/SETUP.md`](../../docs/SETUP.md) for provisioning and deploying your own instance, and the
 repo root [`README.md`](../../README.md#architecture) for the overall architecture diagram.
@@ -37,5 +37,5 @@ pointed at this package's own `wrangler.jsonc`. `test/oauth.test.ts` and
 `test/multi-server-security.test.ts` are the consolidated OAuth flow and multi-server-specific
 security suites (see their own top comments for what moved from where); `test/bearer.test.ts` and
 `test/portal.test.ts` cover the static bearer-token gate and the portal mount respectively.
-`servers/*` packages' own `vitest.config.ts` files point their `wrangler.configPath` at this
-package's `wrangler.jsonc` too, so their tool-level tests run against the same shared config.
+`servers/vitest.config.ts` points its workerd project's `wrangler.configPath` at this package's
+`wrangler.jsonc` too. Most server tests run in plain Node and need no config at all.

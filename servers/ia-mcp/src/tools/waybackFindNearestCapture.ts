@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { attribution, jsonResult, UpstreamHttpError, type ToolTextResult } from "@iolab/mcp-kit";
 import { findInOtherArchives } from "../clients/otherArchives.js";
-import { archivedUrl, cdxTimestampToIso, queryCdxRaw, waybackError } from "../clients/wayback.js";
+import { archivedUrl, cdxTimestampToIso, padCdxTimestamp, queryCdxRaw, waybackError } from "../clients/wayback.js";
 
 export const waybackFindNearestCaptureInputShape = {
   url: z.string().min(1).describe("The URL to find a nearby capture of."),
@@ -34,6 +34,9 @@ function daysBetween(targetMs: number, captureIso: string): number {
 export async function waybackFindNearestCaptureHandler(rawInput: unknown, env: Env): Promise<ToolTextResult> {
   const input = inputSchema.parse(rawInput);
   const targetMs = Date.parse(cdxTimestampToIso(input.target_date));
+  // Both CDX bounds are the same instant as targetMs. A partial `to` would otherwise be padded up
+  // by CDX to the end of its period, so "before 2020" would include captures from late 2020.
+  const target = padCdxTimestamp(input.target_date);
 
   try {
     // Confirmed live: CDX's negative `limit` returns the last N rows of the matching set instead
@@ -41,8 +44,8 @@ export async function waybackFindNearestCaptureHandler(rawInput: unknown, env: E
     // of scanning every capture up to the target date. Not the Availability API (confirmed
     // unreliable — returned no snapshots for a URL with abundant captures).
     // Sequential, not Promise.all — see waybackDiffCaptures.ts.
-    const beforeRows = await queryCdxRaw(env, { url: input.url, matchType: "exact", to: input.target_date, rawLimit: -1 });
-    const afterRows = await queryCdxRaw(env, { url: input.url, matchType: "exact", from: input.target_date, rawLimit: 1 });
+    const beforeRows = await queryCdxRaw(env, { url: input.url, matchType: "exact", to: target, rawLimit: -1 });
+    const afterRows = await queryCdxRaw(env, { url: input.url, matchType: "exact", from: target, rawLimit: 1 });
 
     const before = beforeRows[0];
     const after = afterRows[0];
@@ -85,7 +88,8 @@ export async function waybackFindNearestCaptureHandler(rawInput: unknown, env: E
   } catch (error) {
     if (error instanceof UpstreamHttpError) {
       if (error.response.status === 429) {
-        const fallback = await nearestFromOtherArchives(input.url, input.target_date, targetMs);
+        // The padded target, so the other archive searches the same instant days are measured from.
+        const fallback = await nearestFromOtherArchives(input.url, target, targetMs);
         if (fallback) return fallback;
       }
       return waybackError(error);

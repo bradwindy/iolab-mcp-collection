@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchWithBackoff } from "../src/retry.js";
+import { fetchWithBackoff, retryClock } from "../src/retry.js";
 
 describe("fetchWithBackoff", () => {
   afterEach(() => {
@@ -67,5 +67,49 @@ describe("fetchWithBackoff", () => {
     const response = await fetchWithBackoff("https://example.test", undefined, { maxAttempts: 3 });
 
     expect(response.status).toBe(200);
+  });
+
+  describe("delays between attempts", () => {
+    const realSleep = retryClock.sleep;
+    afterEach(() => {
+      retryClock.sleep = realSleep;
+    });
+
+    function recordSleeps(): number[] {
+      const waits: number[] = [];
+      retryClock.sleep = async (ms) => {
+        waits.push(ms);
+      };
+      return waits;
+    }
+
+    it("waits the Retry-After seconds, capped at maxDelayMs", async () => {
+      const waits = recordSleeps();
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValueOnce(new Response("", { status: 429, headers: { "retry-after": "2" } }))
+          .mockResolvedValueOnce(new Response("", { status: 429, headers: { "retry-after": "60" } }))
+          .mockResolvedValueOnce(new Response("ok", { status: 200 })),
+      );
+
+      await fetchWithBackoff("https://example.test", undefined, { maxAttempts: 3, maxDelayMs: 8000 });
+
+      expect(waits).toEqual([2000, 8000]);
+    });
+
+    it("backs off exponentially with jitter below one base delay", async () => {
+      const waits = recordSleeps();
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 503 })));
+
+      await fetchWithBackoff("https://example.test", undefined, { maxAttempts: 3, baseDelayMs: 500 });
+
+      expect(waits).toHaveLength(2);
+      expect(waits[0]).toBeGreaterThanOrEqual(500);
+      expect(waits[0]).toBeLessThan(1000);
+      expect(waits[1]).toBeGreaterThanOrEqual(1000);
+      expect(waits[1]).toBeLessThan(1500);
+    });
   });
 });
