@@ -3,12 +3,19 @@
 // this is now the ONE place they're declared, shared by every registered server (via `Env`), the
 // mounted portal, and the OAuth machinery in @iolab/mcp-kit.
 import type { OAuthHelpers } from "@cloudflare/workers-oauth-provider";
-import type { CacheNamespace } from "@iolab/mcp-kit";
+import type { AnalyticsEngineLike, CacheNamespace } from "@iolab/mcp-kit";
 
 export {};
 
 declare global {
   interface Env {
+    /**
+     * Tool-call metrics dataset. Declared here only while the `analytics_engine_datasets` binding
+     * is commented out in wrangler.jsonc (Analytics Engine is not yet enabled on the account).
+     * Delete this when the binding is turned back on: `wrangler types` then declares it, and two
+     * different declarations would clash.
+     */
+    TOOL_METRICS?: AnalyticsEngineLike;
     /** Shared bearer token every MCP client must present. Set via `wrangler secret put MCP_SHARED_TOKEN`. */
     MCP_SHARED_TOKEN: string;
     /**

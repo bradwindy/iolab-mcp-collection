@@ -352,7 +352,9 @@ credentials store.
 
 Every tool call writes one data point to the Workers Analytics Engine dataset
 `iolab_mcp_tool_calls` (the `TOOL_METRICS` binding in `apps/gateway/wrangler.jsonc`, created on the
-first write). Query it with the SQL API, using a token with **Account Analytics: Read**:
+first write). Analytics Engine must first be enabled once for the account in the dashboard
+(Workers & Pages > Analytics Engine), or a deploy with the binding fails with code 10089. The binding
+is commented out in `wrangler.jsonc` until then. Query it with the SQL API, using a token with **Account Analytics: Read**:
 
 ```bash
 curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/analytics_engine/sql" \
