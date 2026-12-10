@@ -134,8 +134,10 @@ D1LikeDatabase` (from `@iolab/credentials`) if it caches or needs upstream crede
 `ENCRYPTION_KEY`/`PORTAL_URL` if it needs credentials. `MCP_SHARED_TOKEN`, `OAUTH_PROVIDER`, and every
 `ACCESS_*` field are the gateway's concern exclusively now — server code never references them,
 and `servers/types/env.d.ts` never declares them. `TOOL_METRICS` is declared there as an optional
-`AnalyticsEngineLike`. The gateway gets its own `TOOL_METRICS` type from `wrangler types`, so
-`apps/gateway/src/env.d.ts` must not declare it again. `apps/gateway/src/env.d.ts` is the one place all of the
+`AnalyticsEngineLike`. The gateway's `analytics_engine_datasets` binding is commented out until
+Analytics Engine is enabled on the account (a deploy with it fails with code 10089 until then), so
+`apps/gateway/src/env.d.ts` declares `TOOL_METRICS` as optional for now. When the binding is turned
+back on, `wrangler types` declares it, and that line in env.d.ts must go. `apps/gateway/src/env.d.ts` is the one place all of the
 above, plus those gateway-only fields, are declared together (this is now the **only** hand-typed-Env
 file that matters for secrets — every other package hand-types a strict subset).
 
