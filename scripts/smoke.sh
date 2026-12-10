@@ -15,7 +15,7 @@ set -euo pipefail
 base="${1:?usage: scripts/smoke.sh <https://gateway-origin>}"
 base="${base%/}"
 here="$(cd "$(dirname "$0")/.." && pwd)"
-mapfile -t slugs < <(grep -oE 'slug: "[a-z0-9-]+"' "$here/apps/gateway/src/servers.ts" | cut -d'"' -f2)
+mapfile -t slugs < <(grep -oE 'stateless\("[a-z0-9-]+"' "$here/apps/gateway/src/servers.ts" | cut -d'"' -f2)
 [ "${#slugs[@]}" -gt 0 ] || { echo "no server slugs found in apps/gateway/src/servers.ts" >&2; exit 1; }
 
 failures=0
