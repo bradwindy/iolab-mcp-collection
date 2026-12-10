@@ -496,7 +496,7 @@ describe("OAuth (buildMultiServerOAuthWorker)", () => {
         }),
       }),
     );
-    expect(mcpResponse.status).not.toBe(401);
+    expect(mcpResponse.status).toBe(200);
   });
 
   it("PKCE: a mismatched verifier is rejected without consuming the code, and the matching verifier still redeems it afterwards", async () => {
@@ -604,10 +604,11 @@ describe("path routing", () => {
         }),
       }),
     );
-    expect(response.status).not.toBe(401);
-    const sessionId = response.headers.get("mcp-session-id");
-    expect(sessionId).toBeTruthy();
+    expect(response.status).toBe(200);
+    // Stateless serving: no session is created, so there is no session id to send back.
+    expect(response.headers.get("mcp-session-id")).toBeNull();
 
+    // A client that still holds a session id from the old Durable Object sessions keeps working.
     const toolsResponse = await exports.default.fetch(
       new Request(`${ORIGIN}/${slug}/mcp`, {
         method: "POST",
@@ -615,12 +616,12 @@ describe("path routing", () => {
           authorization: "Bearer test-shared-token",
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
-          "mcp-session-id": sessionId as string,
+          "mcp-session-id": "an-old-durable-object-session",
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
       }),
     );
-    expect(toolsResponse.status).not.toBe(401);
+    expect(toolsResponse.status).toBe(200);
     const body = await toolsResponse.text();
     // Every tool name in this server's namespace starts with its own tool prefix — a leak from a
     // different server's tools would show up as a tool name not matching this prefix.
@@ -628,6 +629,18 @@ describe("path routing", () => {
     expect(toolNameMatches.length).toBeGreaterThan(0);
     for (const name of toolNameMatches) {
       expect(name?.startsWith(toolPrefix)).toBe(true);
+    }
+  });
+
+  it("answers GET and DELETE with 405, since stateless serving has no session or SSE stream", async () => {
+    for (const method of ["GET", "DELETE"]) {
+      const response = await exports.default.fetch(
+        new Request(`${ORIGIN}/nz-govt/mcp`, {
+          method,
+          headers: { authorization: "Bearer test-shared-token", accept: "text/event-stream" },
+        }),
+      );
+      expect(response.status, method).toBe(405);
     }
   });
 

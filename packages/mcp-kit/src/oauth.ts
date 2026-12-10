@@ -18,7 +18,7 @@ export interface OAuthMcpEnv extends AccessJwtEnv {
   OAUTH_KV: unknown;
   /**
    * Set by `buildMultiServerOAuthWorker` on the env it hands the `/authorize` handler only (from
-   * `OAuthAuthorizationServer.getOAuthApi`). Never set on the env MCP agents see, so
+   * `OAuthAuthorizationServer.getOAuthApi`). Never set on the env MCP handlers see, so
    * optional here: only `/authorize` code (typed with `AuthorizeEnv`) may rely on it.
    */
   OAUTH_PROVIDER?: OAuthHelpers;
@@ -463,28 +463,21 @@ export function createAccessAuthorizeHandler<Env extends AccessJwtEnv & { OAUTH_
   };
 }
 
-interface McpAgentClass<Env> {
-  serve(
-    path: string,
-    opts: { binding: string },
-  ): {
-    // `ctx` is deliberately `any`: it's the platform's real `ExecutionContext`, but naming that
-    // type would pull in `@cloudflare/workers-types` (see the `OAUTH_KV` comment above); this
-    // package only ever forwards it untouched between `agent.serve()`'s handler and the OAuth
-    // provider's, both of which type it concretely once compiled inside a server package.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    fetch(request: Request, env: Env, ctx: any): Promise<Response>;
-  };
+/** A fetch handler serving one MCP server's `/{slug}/mcp` path. */
+export interface McpPathHandler<Env> {
+  // `ctx` is deliberately `any`: it's the platform's real `ExecutionContext`, but naming that
+  // type would pull in `@cloudflare/workers-types` (see the `OAUTH_KV` comment above). This
+  // package only forwards it, carrying `props` set by the OAuth resource server, to the handler.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  fetch(request: Request, env: Env, ctx: any): Promise<Response>;
 }
 
-/** One MCP server's registration in the gateway: its URL slug, `McpAgent` subclass, and DO binding name. */
+/** One MCP server's registration in the gateway: its URL slug and the handler serving it. */
 export interface McpServerRegistration<Env> {
   /** URL path prefix, e.g. `"ia"` → served at `/ia/mcp`. */
   slug: string;
-  /** The `McpAgent` subclass for this server. */
-  agent: McpAgentClass<Env>;
-  /** Durable Object binding name in `wrangler.jsonc`, e.g. `"IA_MCP"`. */
-  binding: string;
+  /** Serves `/{slug}/mcp`, called only after the bearer token or OAuth token has been checked. */
+  handler: McpPathHandler<Env>;
 }
 
 /** The OAuth roles for one origin: the shared authorization server and one resource server per MCP path. */
@@ -533,7 +526,7 @@ function findMcpPath(pathname: string, mcpPaths: Iterable<string>): string | und
 }
 
 /**
- * Wraps every MCP server's `McpAgent` class with one shared OAuth 2.1 + PKCE authorization server
+ * Wraps every MCP server's handler with one shared OAuth 2.1 + PKCE authorization server
  * (via `@cloudflare/workers-oauth-provider` 1.x), path-routed at `/{slug}/mcp`, while preserving the
  * existing static bearer token for server-to-server clients (Claude Code) that can't complete an
  * interactive login. Requests to a registered `/{slug}/mcp` path carrying the exact
@@ -566,8 +559,8 @@ export function buildMultiServerOAuthWorker<Env extends OAuthMcpEnv>(
   portal: { fetch(request: Request, env: Env, ctx: unknown): Response | Promise<Response> },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): { fetch(request: Request, env: Env, ctx: any): Promise<Response> } {
-  const mcpHandlers = new Map<string, ReturnType<McpAgentClass<Env>["serve"]>>(
-    servers.map((s) => [`/${s.slug}/mcp`, withToolCallLog(s.agent.serve(`/${s.slug}/mcp`, { binding: s.binding }), `/${s.slug}/mcp`)]),
+  const mcpHandlers = new Map<string, McpPathHandler<Env>>(
+    servers.map((s) => [`/${s.slug}/mcp`, withToolCallLog(s.handler, `/${s.slug}/mcp`)]),
   );
   const authorizeHandler = createAccessAuthorizeHandler<Env>(portal);
   const rolesByOrigin = new Map<string, OAuthRoles<Env>>();
@@ -667,7 +660,7 @@ export function buildMultiServerOAuthWorker<Env extends OAuthMcpEnv>(
       }
 
       // Only /authorize is left. The helpers go on a copy, so helpers bound to this origin's
-      // authorization server never leak onto the shared env object MCP agents and later requests see.
+      // authorization server never leak onto the shared env object MCP handlers and later requests see.
       return authorizeHandler.fetch(request, { ...env, OAUTH_PROVIDER: roles.authorizationServer.getOAuthApi(env) }, ctx);
     },
   };

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Every MCP server the gateway serves, one folder each (servers/<name>/src, servers/<name>/test). One package so they share one dependency set, one TypeScript run and one Vitest run. Each subpath export is one server's McpAgent subclass.",
+  "description": "Every MCP server the gateway serves, one folder each (servers/<name>/src, servers/<name>/test). One package so they share one dependency set, one TypeScript run and one Vitest run. Each subpath export is one server's create…Server(env) function, built per request by the gateway.",
   "exports": {
     "./ia": "./ia-mcp/src/agent.ts",
     "./nz-culture": "./nz-culture-mcp/src/agent.ts",
@@ -23,8 +23,7 @@
   "dependencies": {
     "@iolab/credentials": "workspace:*",
     "@iolab/mcp-kit": "workspace:*",
-    "@modelcontextprotocol/sdk": "1.32.2",
-    "agents": "^0.34.0",
+    "@modelcontextprotocol/server": "2.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

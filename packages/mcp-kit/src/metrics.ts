@@ -36,8 +36,8 @@ interface ToolRegistrar {
 
 /**
  * Makes every tool registered on `server` after this call record a metrics data point per call.
- * Call it first thing in an agent's `init()`. `getEnv` is read at call time, so it sees the
- * agent's live `env`.
+ * Call it first thing in a server's `create…Server(env)`, before any `registerTool`. `getEnv` is
+ * read at call time.
  */
 export function instrumentTools(server: ToolRegistrar, serverName: string, getEnv: () => ToolMetricsEnv): void {
   const register = server.registerTool.bind(server);
