@@ -498,6 +498,18 @@ const PROTECTED_RESOURCE_METADATA_PREFIX = "/.well-known/oauth-protected-resourc
 /** Most origins the roles cache keeps. Production serves one; this only stops unbounded growth. */
 const MAX_CACHED_ORIGINS = 4;
 
+/**
+ * How long an OAuth access token lasts. The library default is 1 hour, and every refresh writes two
+ * `OAUTH_KV` keys (the grant, with its rotated refresh token, and the new access token record). With
+ * about eight claude.ai connectors each refreshing once in every hour they were used, that was ~260
+ * writes a day (2026-12-10) against the free plan's 1,000 per account. A day-long token cuts that to
+ * one refresh per connector per day. The cost: a leaked access token works for up to a day, not an
+ * hour. Tokens are KV records, not self-contained JWTs, so deleting a grant's `grant:` and `token:`
+ * keys in OAUTH_KV (there is no revoke button) ends them within about a minute, KV's cache window.
+ * On refresh the library also caps a token at the grant's remaining refresh-token lifetime.
+ */
+export const ACCESS_TOKEN_TTL_SECONDS = 24 * 60 * 60;
+
 function isLoopbackHost(hostname: string): boolean {
   return hostname === "localhost" || hostname === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(hostname);
 }
@@ -584,6 +596,7 @@ export function buildMultiServerOAuthWorker<Env extends OAuthMcpEnv>(
       // client that cached it, stays the same as under 0.x.
       tokenEndpoint: TOKEN_ENDPOINT,
       clientRegistrationEndpoint: REGISTRATION_ENDPOINT,
+      accessTokenTTL: ACCESS_TOKEN_TTL_SECONDS,
     });
     const resourceServers = new Map(
       [...mcpHandlers].map(([path, handler]) => [

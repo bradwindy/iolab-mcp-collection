@@ -36,6 +36,7 @@ interface RegisteredClient {
 interface TokenResponse {
   access_token?: string;
   refresh_token?: string;
+  expires_in?: number;
 }
 
 async function base64UrlSha256(input: string): Promise<string> {
@@ -89,6 +90,16 @@ async function authorizeAndGetToken(
   client: RegisteredClient,
   resource: string,
 ): Promise<string> {
+  const tokenBody = await authorizeAndGetTokenResponse(signAccessJwt, client, resource);
+  return tokenBody.access_token as string;
+}
+
+/** As `authorizeAndGetToken`, but returns the whole `/token` response body. */
+async function authorizeAndGetTokenResponse(
+  signAccessJwt: (claims?: Record<string, unknown>) => Promise<string>,
+  client: RegisteredClient,
+  resource: string,
+): Promise<TokenResponse> {
   const [redirectUri] = client.redirect_uris;
   if (!redirectUri) throw new Error("registration response missing redirect_uris");
 
@@ -145,7 +156,30 @@ async function authorizeAndGetToken(
   expect(tokenResponse.status).toBe(200);
   const tokenBody = (await tokenResponse.json()) as TokenResponse;
   expect(tokenBody.access_token).toBeTruthy();
-  return tokenBody.access_token as string;
+  return tokenBody;
+}
+
+async function initializeMcp(slug: string, token: string): Promise<Response> {
+  return exports.default.fetch(
+    new Request(`${ORIGIN}/${slug}/mcp`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-06-18",
+          capabilities: {},
+          clientInfo: { name: "test-client", version: "0.0.0" },
+        },
+      }),
+    }),
+  );
 }
 
 describe("OAuth (buildMultiServerOAuthWorker)", () => {
@@ -476,27 +510,37 @@ describe("OAuth (buildMultiServerOAuthWorker)", () => {
     const client = await registerClient();
     const token = await authorizeAndGetToken(signAccessJwt, client, resourceFor("nz-govt"));
 
-    const mcpResponse = await exports.default.fetch(
-      new Request(`${ORIGIN}/nz-govt/mcp`, {
+    const mcpResponse = await initializeMcp("nz-govt", token);
+    expect(mcpResponse.status).toBe(200);
+  });
+
+  // Each refresh writes two OAUTH_KV keys, and the free plan allows 1,000 KV writes a day for the
+  // whole account. With the library's 1-hour default, a few claude.ai connectors used ~260 a day.
+  it("issues day-long access tokens from both the code and the refresh grant, and the refreshed token works", async () => {
+    const DAY_SECONDS = 86_400;
+    const client = await registerClient();
+    const first = await authorizeAndGetTokenResponse(signAccessJwt, client, resourceFor("nz-govt"));
+    expect(first.expires_in).toBe(DAY_SECONDS);
+    expect(first.refresh_token).toBeTruthy();
+
+    const refreshResponse = await exports.default.fetch(
+      new Request(`${ORIGIN}/token`, {
         method: "POST",
-        headers: {
-          authorization: `Bearer ${token}`,
-          "content-type": "application/json",
-          accept: "application/json, text/event-stream",
-        },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "initialize",
-          params: {
-            protocolVersion: "2025-06-18",
-            capabilities: {},
-            clientInfo: { name: "test-client", version: "0.0.0" },
-          },
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: first.refresh_token as string,
+          client_id: client.client_id,
         }),
       }),
     );
-    expect(mcpResponse.status).toBe(200);
+    expect(refreshResponse.status).toBe(200);
+    const refreshed = (await refreshResponse.json()) as TokenResponse;
+    expect(refreshed.expires_in).toBe(DAY_SECONDS);
+    expect(refreshed.access_token).toBeTruthy();
+    expect(refreshed.access_token).not.toBe(first.access_token);
+
+    expect((await initializeMcp("nz-govt", refreshed.access_token as string)).status).toBe(200);
   });
 
   it("PKCE: a mismatched verifier is rejected without consuming the code, and the matching verifier still redeems it afterwards", async () => {
