@@ -213,6 +213,18 @@ each server accepts only tokens issued for its own URL. claude.ai and Cursor sen
 this is not something you need to configure. Every `/authorize` request logs the raw `resource`
 value(s) it observed, so a client that doesn't send one shows up in Workers Logs.
 
+### Token lifetimes and KV writes
+
+Access tokens last 24 hours (`ACCESS_TOKEN_TTL_SECONDS` in `packages/mcp-kit/src/oauth.ts`; the
+library default is 1 hour). Each refresh writes two `OAUTH_KV` keys, and the free plan allows 1,000
+KV writes a day for the whole account, so with 1-hour tokens a handful of claude.ai connectors used
+~260 writes a day. The trade-off is that a leaked access token works for up to a day. There is no
+revoke button: to cut a connector off, delete its `grant:<email>:<grantId>` key and its
+`token:<email>:<grantId>:*` keys in the `OAUTH_KV` namespace (Cloudflare dashboard, or
+`wrangler kv key delete`). Access tokens are KV records, not self-contained JWTs, so they stop
+working within about a minute (KV's cache window). Refresh tokens keep the library default: 30 days from sign-in, not extended by refreshing,
+so each connector needs signing in again once a month.
+
 If you upgraded from a release that had a `DISABLE_RESOURCE_ENFORCEMENT` secret, it no longer does
 anything: `wrangler secret delete DISABLE_RESOURCE_ENFORCEMENT`.
 
