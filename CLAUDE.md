@@ -153,3 +153,27 @@ route pattern uses a `yourdomain.com` placeholder (see `docs/SETUP.md`), and the
 New-server conventions (naming, tool design, upstream-client patterns) are documented in
 `docs/ADDING_A_SERVER.md` and `docs/research-mcp-best-practices.md` — read those before adding a
 server or tool rather than inferring conventions from a single example.
+
+## Approvals
+
+Bradley pre-approves merging PRs and deploying to production in this repo. Once tests, checks
+and any reviews pass, go ahead without asking, and never ask him to type a set phrase such as
+"merge and deploy".
+
+- Merge the PR first (`gh pr merge`, or `gh api -X PUT repos/bradwindy/iolab-mcp-collection/pulls/{n}/merge`),
+  so production always matches `main`. A push to `main` deploys the gateway Worker through CI
+  (`.github/workflows/ci.yml`, then `scripts/smoke.sh`). Watch that deploy job and report its result.
+- A manual deploy (`pnpm run deploy:all`, `cd apps/gateway && pnpm run deploy`, `wrangler deploy`)
+  is also pre-approved when CI cannot do it, but only from an up-to-date `main`.
+- Still stop and ask before: deleting user data or credentials (D1 rows, KV namespaces, secrets),
+  a destructive D1 migration or Durable Object `deleted_classes` migration, rotating or removing
+  secrets, changing Cloudflare Access, DNS or account settings, or anything that spends money.
+- Check the project chat for a deploy hold before merging anything that deploys.
+
+## Cleanup on the Mac
+
+When work on Bradley's Mac is finished (PR merged or abandoned), remove what the session made:
+its git worktree (`git worktree remove <path>` then `git worktree prune`), its local branch once
+merged, and build output it created (`node_modules` inside a removed worktree, `dist/`,
+`.wrangler/`, `apps/gateway/.wrangler/tmp`). Never delete the main checkout or uncommitted work
+that is not the session's own.
