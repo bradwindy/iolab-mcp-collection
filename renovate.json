@@ -1,6 +1,10 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": ["Renovate works once a week, in a window that closes before the Monday 17:41 NZ review run: it opens, updates and automerges PRs only from Monday 00:00 to 16:59 Pacific/Auckland. updateNotScheduled false stops it rebasing open PRs during the rest of the week, which used to re-run CI on every open PR after each merge to main. Security-alert PRs keep their any-time schedule. Ticking a PR's rebase box still works outside the window."],
+  "description": [
+    "Renovate works once a week, in a window that closes before the Monday 17:41 NZ routine run: it opens, updates and automerges PRs only from Monday 00:00 to 16:59 Pacific/Auckland. updateNotScheduled false stops it touching open PRs during the rest of the week. Security-alert PRs open and automerge at any time. Ticking a PR's rebase box still works outside the window.",
+    "Nothing here waits for Bradley (his decision, 2026-12-12). Renovate automerges what CI fully covers. Majors, 0.x, pins and anything red are merged, fixed or held by the weekly routine on its own: docs/renovate-routine.md.",
+    "prHourlyLimit 0 and prConcurrentLimit 20: every due update opens inside the window instead of 2 an hour. rebaseWhen conflicted: a merge rebases and re-tests only the open PRs that now conflict, instead of every one behind main. Most Renovate PRs touch pnpm-lock.yaml, so many still conflict; check Actions minutes after a few weeks. A PR may merge while behind main. main's own build job must pass before the deploy job runs, so an untested combination never deploys, but main can then sit red until the Monday routine fixes it, and production stays on the last good deploy."
+  ],
   "extends": ["config:best-practices", ":semanticCommits"],
   "timezone": "Pacific/Auckland",
   "schedule": ["* 0-16 * * 1"],
@@ -11,14 +15,20 @@
   "automergeType": "pr",
   "platformAutomerge": false,
   "ignoreTests": false,
-  "rebaseWhen": "auto",
+  "rebaseWhen": "conflicted",
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 20,
   "lockFileMaintenance": {
     "automerge": true,
     "schedule": ["* 0-16 * * 1"]
   },
+  "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
+    "description": "Security PRs open straight away and skip the Monday window and the 7-day wait. automerge is not set here on purpose: Renovate applies these settings after packageRules, so setting it would also automerge security majors, 0.x and override-floor majors. Instead the packageRules decide, so a security minor or patch of a stable package automerges at any time once the CI build passes, and a security major, 0.x or pin goes to the weekly routine. To hold a security update, use ignoreDeps (packageRule holds do not apply to it). A fix under 7 days old still needs a minimumReleaseAgeExclude entry in pnpm-workspace.yaml (see the first packageRule); the routine adds it.",
     "enabled": true,
-    "automerge": false
+    "schedule": ["at any time"],
+    "automergeSchedule": ["at any time"],
+    "minimumReleaseAge": null
   },
   "packageRules": [
     {
@@ -33,7 +43,7 @@
       "automerge": true
     },
     {
-      "description": "One weekly PR for every update that automerges on its own: minor, patch and digest of stable (1.0 and later) packages. 0.x, majors, version pins (updateType pin) and lock file maintenance keep their own PRs, because they are reviewed by hand or merge on their own.",
+      "description": "One weekly PR for every update that automerges on its own: minor, patch and digest of stable (1.0 and later) packages. 0.x, majors, version pins (updateType pin) and lock file maintenance keep their own PRs, because the weekly routine reviews them or they merge on their own.",
       "matchManagers": ["npm", "github-actions"],
       "matchUpdateTypes": ["minor", "patch", "pinDigest", "digest"],
       "matchCurrentVersion": "!/^[\\^~]?v?(?:0\\.|1\\.0\\.0-)/",
@@ -41,17 +51,17 @@
       "groupSlug": "all-non-major"
     },
     {
-      "description": "Majors stay manual.",
+      "description": "Majors never automerge through Renovate. The weekly routine reads the changelog, checks CI covers the change, and merges or fixes them itself (docs/renovate-routine.md).",
       "matchUpdateTypes": ["major"],
       "automerge": false
     },
     {
-      "description": "0.x and 1.0.0 prereleases stay manual, since any bump can break.",
+      "description": "0.x and 1.0.0 prereleases can break on any bump, so they go to the weekly routine like majors.",
       "matchCurrentVersion": "/^[\\^~]?v?(?:0\\.|1\\.0\\.0-)/",
       "automerge": false
     },
     {
-      "description": "Pins have no release date, so the 7-day wait cannot apply. They stay manual.",
+      "description": "Pins have no release date, so the 7-day wait cannot apply. The weekly routine merges them.",
       "matchUpdateTypes": ["pin"],
       "automerge": false
     },

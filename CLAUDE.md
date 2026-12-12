@@ -169,6 +169,12 @@ and any reviews pass, go ahead without asking, and never ask him to type a set p
   a destructive D1 migration or Durable Object `deleted_classes` migration, rotating or removing
   secrets, changing Cloudflare Access, DNS or account settings, or anything that spends money.
 - Check the project chat for a deploy hold before merging anything that deploys.
+- Renovate updates never need Bradley's sign-off (12 December 2026), majors and 0.x included.
+  Renovate automerges what CI covers, and the weekly routine merges, fixes, holds or rolls back the
+  rest on its own, following [`docs/renovate-routine.md`](docs/renovate-routine.md). The "Still stop
+  and ask" list above still applies: the routine leaves such an update open and reports it rather than
+  asking. Renovate merges and deploys on its own (Mondays, and security patches any day), so a deploy hold
+  also needs Renovate paused: add `"enabled": false` at the top of `renovate.json` for the hold.
 
 ## Cleanup on the Mac
 
