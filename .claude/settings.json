@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh pr merge *)",
+      "Bash(gh api -X PUT repos/bradwindy/iolab-mcp-collection/pulls/*/merge*)",
+      "Bash(gh api -X PUT repos/bradwindy/iolab-mcp-collection/pulls/*/ccr/auto_merge*)",
+      "Bash(gh api -X POST repos/bradwindy/iolab-mcp-collection/actions/runs/*/rerun-failed-jobs)",
+      "Bash(pnpm run deploy:all)",
+      "Bash(pnpm run deploy)",
+      "Bash(pnpm --filter @iolab/gateway run deploy)",
+      "Bash(./scripts/deploy.sh apps/gateway)",
+      "Bash(pnpm exec wrangler deploy *)",
+      "Bash(npx wrangler deploy *)",
+      "Bash(wrangler deploy *)",
+      "Bash(git worktree remove *)",
+      "Bash(git worktree prune)"
+    ]
+  }
+}
