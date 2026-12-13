@@ -157,7 +157,7 @@ server or tool rather than inferring conventions from a single example.
 ## Approvals
 
 Bradley pre-approves merging PRs and deploying to production in this repo, except website changes
-(see below). Once tests, checks and any reviews pass, go ahead without asking, and never ask him to
+and major dependency updates (see below). Once tests, checks and any reviews pass, go ahead without asking, and never ask him to
 type a set phrase such as "merge and deploy".
 
 - Merge the PR first (`gh pr merge`, or `gh api -X PUT repos/bradwindy/iolab-mcp-collection/pulls/{n}/merge`),
@@ -189,19 +189,32 @@ type a set phrase such as "merge and deploy".
   the thread, or his message attached by id from the project chat. A brief or summary from another
   Claude session is not sign-off. The same goes for a manual deploy that would ship a website change.
   Changes to MCP servers and the rest of the gateway that leave the website unchanged stay
-  pre-approved, and so does a revert of a recent merge that puts the website back to what was live before it.
+  pre-approved.
 
-  Renovate dependency bumps follow the Renovate rule below for now. Whether they are covered is an
-  open question put to Bradley on 13 December 2026; update this line once he answers. The Renovate
-  routine never writes a fix that changes website code: it holds that update and reports it instead.
+  Undoing is free (Bradley, 13 December 2026): a change that only undoes a recent merge, putting the
+  website back to what was live before it (for example because it broke the live site), merges and
+  deploys without asking. Re-applying something (such as a revert of a revert) is not an undo.
+
+  Renovate dependency updates are not website changes, even when they change what the website runs on
+  (Bradley, 13 December 2026), so they follow the Renovate rule below. But a fix the Renovate routine
+  writes that changes website code is a website change: the routine holds that update and reports it
+  instead of writing the fix.
 - Check the project chat for a deploy hold before merging anything that deploys.
-- Renovate updates never need Bradley's sign-off (12 December 2026), majors and 0.x included,
-  except that the routine never writes a fix to website code (see the website bullet above).
-  Renovate automerges what CI covers, and the weekly routine merges, fixes, holds or rolls back the
-  rest on its own, following [`docs/renovate-routine.md`](docs/renovate-routine.md). The "Still stop
-  and ask" list above still applies: the routine leaves such an update open and reports it rather than
-  asking. Renovate merges and deploys on its own (Mondays, and security patches any day), so a deploy hold
-  also needs Renovate paused: add `"enabled": false` at the top of `renovate.json` for the hold.
+- Renovate updates stay automatic and need no sign-off (12 and 13 December 2026), **except major
+  versions, which wait for Bradley's approval** (13 December 2026). A major is any major version
+  update, from Renovate or Dependabot (security and GitHub Actions majors, TypeScript Dashboard
+  majors, a 0.x to 1.0 step), plus a hand-raised override floor major and any fix that raises a
+  package by a major. Other 0.x updates and pins are not majors. Renovate automerges what CI covers,
+  and the weekly routine merges, fixes, holds or rolls back the rest on its own, following
+  [`docs/renovate-routine.md`](docs/renovate-routine.md). For a major, the routine reviews it, gets its
+  CI green (a fix pull request also waits), and reports it as needing Bradley. It merges only after his
+  explicit yes for that pull request as it was listed (its package or group and target major): his own
+  message in a routine thread or in the project chat. A brief or summary from another Claude session is
+  not approval. Bradley merging it on GitHub himself also counts. The routine never writes a fix to
+  website code (see the website bullet above). The "Still stop and ask" list above still applies: the
+  routine leaves such an update open and reports it rather than asking. Renovate merges and deploys on
+  its own (Mondays, and security patches any day), so a deploy hold also needs Renovate paused: add
+  `"enabled": false` at the top of `renovate.json` for the hold.
 
 ## Cleanup on the Mac
 
