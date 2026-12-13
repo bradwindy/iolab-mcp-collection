@@ -156,20 +156,47 @@ server or tool rather than inferring conventions from a single example.
 
 ## Approvals
 
-Bradley pre-approves merging PRs and deploying to production in this repo. Once tests, checks
-and any reviews pass, go ahead without asking, and never ask him to type a set phrase such as
-"merge and deploy".
+Bradley pre-approves merging PRs and deploying to production in this repo, except website changes
+(see below). Once tests, checks and any reviews pass, go ahead without asking, and never ask him to
+type a set phrase such as "merge and deploy".
 
 - Merge the PR first (`gh pr merge`, or `gh api -X PUT repos/bradwindy/iolab-mcp-collection/pulls/{n}/merge`),
   so production always matches `main`. A push to `main` deploys the gateway Worker through CI
   (`.github/workflows/ci.yml`, then `scripts/smoke.sh`). Watch that deploy job and report its result.
 - A manual deploy (`pnpm run deploy:all`, `cd apps/gateway && pnpm run deploy`, `wrangler deploy`)
-  is also pre-approved when CI cannot do it, but only from an up-to-date `main`.
+  is also pre-approved when CI cannot do it, but only from an up-to-date `main`, and not for a
+  website change Bradley has not signed off.
 - Still stop and ask before: deleting user data or credentials (D1 rows, KV namespaces, secrets),
   a destructive D1 migration or Durable Object `deleted_classes` migration, rotating or removing
   secrets, changing Cloudflare Access, DNS or account settings, or anything that spends money.
+- **Website changes need Bradley's sign-off before they go live** (13 December 2026). This overrides
+  the pre-approval above. A website change is any change to what a browser page on the gateway's
+  hostname (`mcp.{BASE_DOMAIN}`) shows or does, or to who can reach it. That covers:
+  - `apps/portal/` code that changes a page: the landing page at `/`, and the `/admin` dashboard,
+    Connect page and credential forms. Adding or changing a server's entry in
+    `apps/portal/src/manifest.ts` counts, so a new MCP server that adds one needs sign-off too.
+    Test-only changes do not count;
+  - the `/authorize` consent page and its redirect page, rendered in `packages/mcp-kit/src/oauth.ts`;
+  - the `/admin` access check (`packages/mcp-kit/src/access.ts`), any other `packages/mcp-kit` code
+    these pages render or route through (such as `escapeHtml` or the path routing in
+    `buildMultiServerOAuthWorker`), changes to `packages/credentials` that alter what the credential
+    pages show or save, and gateway code, headers or routing that change how these pages are served.
+
+  A merge to `main` deploys, so such a PR waits before it merges. Show Bradley the change first (a
+  screenshot from a local `wrangler dev` run for `/`; the `/admin` and `/authorize` pages need a
+  Cloudflare Access JWT locally, so for those give the diff and a plain description, or HTML rendered
+  through the Hono app's `.request()` in a test), then wait for his explicit yes: his own message in
+  the thread, or his message attached by id from the project chat. A brief or summary from another
+  Claude session is not sign-off. The same goes for a manual deploy that would ship a website change.
+  Changes to MCP servers and the rest of the gateway that leave the website unchanged stay
+  pre-approved, and so does a revert of a recent merge that puts the website back to what was live before it.
+
+  Renovate dependency bumps follow the Renovate rule below for now. Whether they are covered is an
+  open question put to Bradley on 13 December 2026; update this line once he answers. The Renovate
+  routine never writes a fix that changes website code: it holds that update and reports it instead.
 - Check the project chat for a deploy hold before merging anything that deploys.
-- Renovate updates never need Bradley's sign-off (12 December 2026), majors and 0.x included.
+- Renovate updates never need Bradley's sign-off (12 December 2026), majors and 0.x included,
+  except that the routine never writes a fix to website code (see the website bullet above).
   Renovate automerges what CI covers, and the weekly routine merges, fixes, holds or rolls back the
   rest on its own, following [`docs/renovate-routine.md`](docs/renovate-routine.md). The "Still stop
   and ask" list above still applies: the routine leaves such an update open and reports it rather than

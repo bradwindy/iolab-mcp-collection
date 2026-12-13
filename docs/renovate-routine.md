@@ -8,7 +8,9 @@ Policy is in [`renovate.json`](../renovate.json). Each rule's `description` says
 
 ## Goal
 
-Bradley decided on 12 December 2026 that Renovate updates never need his sign-off. By the end of the
+Bradley decided on 12 December 2026 that Renovate updates never need his sign-off. The one exception
+(13 December 2026): the routine never writes a fix that changes website code. It holds that update and
+reports it. By the end of the
 run, every open dependency pull request is merged, fixed, closed as superseded, or held by a rule in
 `renovate.json`, and every merge has deployed cleanly. Nobody watches the run, so do not ask Bradley
 anything and do not wait for replies. The only things to report as needing him are under "Report to
@@ -35,7 +37,8 @@ Bradley" below, and those are reports, not questions.
    `renovate-weekly-routine.md` (recent runs). Read the project chat for a hold on merges or deploys.
    Follow [`CLAUDE.md`](../CLAUDE.md).
 2. **Red `main` first.** If the latest CI run on `main` is red, fix it on a new branch from `main`, run
-   the repo checks, open a pull request and merge it once green.
+   the repo checks, open a pull request and merge it once green. If the fix would change website code,
+   revert the update that broke it and hold it instead, as step 5's Fix path says.
 3. **Inventory.** List open Renovate and Dependabot pull requests and the Dependency Dashboard issue.
 4. **Review each pull request**, one at a time, at its exact head SHA:
    - Read the full diff, including `pnpm-lock.yaml`, and the checks on that head.
@@ -56,6 +59,10 @@ Bradley" below, and those are reports, not questions.
      renamed API, a type change) on a new branch from `main`. Run the repo checks, open a pull request that
      names the Renovate pull request it supersedes, merge it once green, then close the Renovate one.
      The unattended fix path skips the starting-work skill (approved 2026-11-08).
+     If the fix would change website code (see the "Website changes need Bradley's sign-off" bullet
+     under Approvals in `CLAUDE.md`), do not write it. Hold the update instead (below), with a
+     `description` that says it needs a website fix, and list it under "Needs you" in the report. A
+     session Bradley starts makes that fix with his sign-off.
    - **Hold** an update that cannot work yet (blocked upstream, keeps failing) with a rule in
      `renovate.json`: `dependencyDashboardApproval` or `allowedVersions`, with a `description` that says
      why and when to remove it. Put it in its own pull request and merge it once green. Lift a hold the same
@@ -90,7 +97,8 @@ One short message. First line "Needs you: nothing", unless one of these happened
 link:
 
 - a rollback failed, or production is still broken after one,
-- an update was left open under step 5's "Leave open and report".
+- an update was left open under step 5's "Leave open and report",
+- an update was held because it needs a website fix (step 5's Fix path).
 
 Then at most 5 bullets: merged, fixed, held, rolled back, each with its pull request link and a few words
 of evidence. Group routine merges into one bullet. Plain words, no emoji, no em-dashes or semicolons.
