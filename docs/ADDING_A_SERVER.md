@@ -145,7 +145,9 @@ is no more per-server "enable OAuth" step (see [docs/SETUP.md](SETUP.md)).
 
 ## 7. If the portal needs to know about your new credentials
 
-Add an entry to `apps/portal/src/manifest.ts`'s `SERVERS` array:
+Add an entry to `apps/portal/src/manifest.ts`'s `SERVERS` array. This changes the live website (the
+dashboard and Connect page), so the PR needs Bradley's sign-off before it merges or deploys: see the
+website bullet under Approvals in the root `CLAUDE.md`.
 - `slug`: the stable identifier — the `server` column in the shared credentials table. Match your
   `SERVER_SLUG` constant (§3, `src/constants.ts`) exactly.
 - `pathPrefix`: must exactly match the `slug` you registered in `apps/gateway/src/servers.ts` (§6) —
