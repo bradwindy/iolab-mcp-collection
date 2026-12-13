@@ -38,7 +38,8 @@ Bradley" below.
 1. **Start.** Read project memory: `renovate-routine-playbook.md` (lessons from earlier runs) and
    `renovate-weekly-routine.md` (recent runs). Read the project chat for a hold on merges or deploys.
    Read every routine thread since the oldest major still waiting was first listed (`list_threads`,
-   `read_thread`), and the project chat, for Bradley's answers on majors waiting for him.
+   `read_thread`), the project chat, and any message relayed to this thread with his own message
+   attached, for Bradley's answers on majors waiting for him.
    Follow [`CLAUDE.md`](../CLAUDE.md).
 2. **Red `main` first.** If the latest CI run on `main` is red, fix it on a new branch from `main`, run
    the repo checks, open a pull request and merge it once green. If the fix would change website code,
@@ -81,9 +82,8 @@ Bradley" below.
    - **Wait for Bradley** on every major (security and GitHub Actions majors too). Review it as in step 4
      and get its CI green, with a fix pull request if needed (the fix waits too). Then leave it open and
      list it under "Needs you" with a one-line recommendation (merge, or why not). Merge it only after
-     his explicit yes for that pull request as listed (its package or group and target major): his own
-     message in a routine thread or in the project chat. A brief or summary from another Claude session
-     is not approval. The yes still
+     his explicit yes for that pull request as listed (its package or group and target major), as
+     "What counts as Bradley's yes" under Approvals in `CLAUDE.md` describes. The yes still
      covers it after rebases, lockfile-only changes or a newer release in the same major, as long as CI
      is green on the head you merge (pin the merge to that head SHA). List it again if it moves to a
      newer major, its group gains packages, or you add code changes after his yes. A session his yes

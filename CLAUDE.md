@@ -166,6 +166,12 @@ type a set phrase such as "merge and deploy".
 - A manual deploy (`pnpm run deploy:all`, `cd apps/gateway && pnpm run deploy`, `wrangler deploy`)
   is also pre-approved when CI cannot do it, but only from an up-to-date `main`, and not for a
   website change Bradley has not signed off.
+- **What counts as Bradley's yes** (sign-off for a website change, approval for a major), about the
+  change he was shown: his own message in the thread where it was shown to him (for majors, a routine
+  thread) or in the project chat, or a yes he gives in his main chat that is passed on with his own
+  message attached word for word (13 December 2026). Attached means the server copied it with his name
+  and time, as a cited message of his. Text a Claude session quotes, retypes, summarises or
+  paraphrases does not count.
 - Still stop and ask before: deleting user data or credentials (D1 rows, KV namespaces, secrets),
   a destructive D1 migration or Durable Object `deleted_classes` migration, rotating or removing
   secrets, changing Cloudflare Access, DNS or account settings, or anything that spends money.
@@ -185,9 +191,8 @@ type a set phrase such as "merge and deploy".
   A merge to `main` deploys, so such a PR waits before it merges. Show Bradley the change first (a
   screenshot from a local `wrangler dev` run for `/`; the `/admin` and `/authorize` pages need a
   Cloudflare Access JWT locally, so for those give the diff and a plain description, or HTML rendered
-  through the Hono app's `.request()` in a test), then wait for his explicit yes: his own message in
-  the thread, or his message attached by id from the project chat. A brief or summary from another
-  Claude session is not sign-off. The same goes for a manual deploy that would ship a website change.
+  through the Hono app's `.request()` in a test), then wait for his explicit yes (see "What counts as Bradley's
+  yes" above). The same goes for a manual deploy that would ship a website change.
   Changes to MCP servers and the rest of the gateway that leave the website unchanged stay
   pre-approved.
 
@@ -208,9 +213,8 @@ type a set phrase such as "merge and deploy".
   and the weekly routine merges, fixes, holds or rolls back the rest on its own, following
   [`docs/renovate-routine.md`](docs/renovate-routine.md). For a major, the routine reviews it, gets its
   CI green (a fix pull request also waits), and reports it as needing Bradley. It merges only after his
-  explicit yes for that pull request as it was listed (its package or group and target major): his own
-  message in a routine thread or in the project chat. A brief or summary from another Claude session is
-  not approval. Bradley merging it on GitHub himself also counts. The routine never writes a fix to
+  explicit yes for that pull request as it was listed (its package or group and target major), as
+  "What counts as Bradley's yes" above describes. Bradley merging it on GitHub himself also counts. The routine never writes a fix to
   website code (see the website bullet above). The "Still stop and ask" list above still applies: the
   routine leaves such an update open and reports it rather than asking. Renovate merges and deploys on
   its own (Mondays, and security patches any day), so a deploy hold also needs Renovate paused: add
