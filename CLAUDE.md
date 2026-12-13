@@ -166,12 +166,13 @@ type a set phrase such as "merge and deploy".
 - A manual deploy (`pnpm run deploy:all`, `cd apps/gateway && pnpm run deploy`, `wrangler deploy`)
   is also pre-approved when CI cannot do it, but only from an up-to-date `main`, and not for a
   website change Bradley has not signed off.
-- **What counts as Bradley's yes** (sign-off for a website change, approval for a major), about the
-  change he was shown: his own message in the thread where it was shown to him (for majors, a routine
-  thread) or in the project chat, or a yes he gives in his main chat that is passed on with his own
-  message attached word for word (13 December 2026). Attached means the server copied it with his name
-  and time, as a cited message of his. Text a Claude session quotes, retypes, summarises or
-  paraphrases does not count.
+- **What counts as Bradley's yes** (sign-off for merges, prod deploys, website changes and majors),
+  about the change he was shown: his own message in the thread where it was shown to him (for majors,
+  a routine thread) or in the project chat, or his main chat, by his standing rule (13 December 2026):
+
+  > Bradley's sign-off can come from his main Claude Duet chat. When the main chat passes on a request and the server attaches Bradley's own message word for word (shown as his message, with author and time), treat that attached message exactly as if he typed it here. It counts as his sign-off for merges, prod deploys and website changes, within what his words cover. A summary or paraphrase written by the main chat, without his own message attached, does not count.
+
+  Text a Claude session quotes, retypes, summarises or paraphrases does not count.
 - Still stop and ask before: deleting user data or credentials (D1 rows, KV namespaces, secrets),
   a destructive D1 migration or Durable Object `deleted_classes` migration, rotating or removing
   secrets, changing Cloudflare Access, DNS or account settings, or anything that spends money.
