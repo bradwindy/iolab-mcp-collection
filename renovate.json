@@ -1,8 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
-    "Renovate works once a week, in a window that closes before the Monday 17:41 NZ routine run: it opens, updates and automerges PRs only from Monday 00:00 to 16:59 Pacific/Auckland. updateNotScheduled false stops it touching open PRs during the rest of the week. Security-alert PRs open and automerge at any time. Ticking a PR's rebase box still works outside the window.",
-    "Nothing here waits for Bradley (his decision, 2026-12-12). Renovate automerges what CI fully covers. Majors, 0.x, pins and anything red are merged, fixed or held by the weekly routine on its own: docs/renovate-routine.md.",
+    "Renovate works once a week, in a window that closes before the Monday 17:41 NZ routine run: it opens, updates and automerges PRs only from Monday 00:00 to 16:59 Pacific/Auckland. updateNotScheduled false stops it touching open PRs during the rest of the week. Security-alert PRs open at any time, and a security minor or patch of a stable package automerges at any time. Ticking a PR's rebase box still works outside the window.",
+    "Majors wait for Bradley's approval (his decision, 2026-12-13). Everything else needs no sign-off (2026-12-12), even when it changes what the website runs on. Renovate automerges what CI fully covers. 0.x, pins and anything red are merged, fixed or held by the weekly routine on its own. Majors are reviewed and made green by the routine, then merged only after Bradley says yes: docs/renovate-routine.md.",
     "prHourlyLimit 0 and prConcurrentLimit 20: every due update opens inside the window instead of 2 an hour. rebaseWhen conflicted: a merge rebases and re-tests only the open PRs that now conflict, instead of every one behind main. Most Renovate PRs touch pnpm-lock.yaml, so many still conflict; check Actions minutes after a few weeks. A PR may merge while behind main. main's own build job must pass before the deploy job runs, so an untested combination never deploys, but main can then sit red until the Monday routine fixes it, and production stays on the last good deploy."
   ],
   "extends": ["config:best-practices", ":semanticCommits"],
@@ -24,7 +24,7 @@
   },
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
-    "description": "Security PRs open straight away and skip the Monday window and the 7-day wait. automerge is not set here on purpose: Renovate applies these settings after packageRules, so setting it would also automerge security majors, 0.x and override-floor majors. Instead the packageRules decide, so a security minor or patch of a stable package automerges at any time once the CI build passes, and a security major, 0.x or pin goes to the weekly routine. To hold a security update, use ignoreDeps (packageRule holds do not apply to it). A fix under 7 days old still needs a minimumReleaseAgeExclude entry in pnpm-workspace.yaml (see the first packageRule); the routine adds it.",
+    "description": "Security PRs open straight away and skip the Monday window and the 7-day wait. automerge is not set here on purpose: Renovate applies these settings after packageRules, so setting it would also automerge security majors, 0.x and override-floor majors. Instead the packageRules decide, so a security minor or patch of a stable package automerges at any time once the CI build passes, and a security 0.x or pin goes to the weekly routine. A security major also goes to the routine, and merges only after Bradley approves it. To hold a security update, use ignoreDeps (packageRule holds do not apply to it). A fix under 7 days old still needs a minimumReleaseAgeExclude entry in pnpm-workspace.yaml (see the first packageRule); the routine adds it.",
     "enabled": true,
     "schedule": ["at any time"],
     "automergeSchedule": ["at any time"],
@@ -51,12 +51,12 @@
       "groupSlug": "all-non-major"
     },
     {
-      "description": "Majors never automerge through Renovate. The weekly routine reads the changelog, checks CI covers the change, and merges or fixes them itself (docs/renovate-routine.md).",
+      "description": "Majors never automerge through Renovate and need Bradley's approval (2026-12-13). The weekly routine reads the changelog, checks CI covers the change, makes the PR green, and merges it only after Bradley says yes (docs/renovate-routine.md).",
       "matchUpdateTypes": ["major"],
       "automerge": false
     },
     {
-      "description": "0.x and 1.0.0 prereleases can break on any bump, so they go to the weekly routine like majors.",
+      "description": "0.x and 1.0.0 prereleases can break on any bump, so they go to the weekly routine, which merges them itself (no approval needed). A 0.x to 1.0 step is a major and waits for Bradley.",
       "matchCurrentVersion": "/^[\\^~]?v?(?:0\\.|1\\.0\\.0-)/",
       "automerge": false
     },
@@ -66,7 +66,7 @@
       "automerge": false
     },
     {
-      "description": "Overrides in pnpm-workspace.yaml are security floors for transitive dependencies. A major bump forces the parent onto a version it may not support, so only minor and patch updates are proposed. Raise a floor's major by hand. Security-fix PRs still come through, because vulnerabilityAlerts.enabled is applied after packageRules.",
+      "description": "Overrides in pnpm-workspace.yaml are security floors for transitive dependencies. A major bump forces the parent onto a version it may not support, so only minor and patch updates are proposed. Raise a floor's major by hand, after Bradley approves it like any major. Security-fix PRs still come through, because vulnerabilityAlerts.enabled is applied after packageRules.",
       "matchManagers": ["npm"],
       "matchDepTypes": ["pnpm-workspace.overrides"],
       "matchUpdateTypes": ["major"],
@@ -86,7 +86,7 @@
       "enabled": false
     },
     {
-      "description": "TypeScript majors wait on the Dependency Dashboard until someone ticks them. Two lines are in use: every workspace package type-checks with the native TypeScript 7 compiler, while the root package.json keeps typescript 6 only because typescript-eslint loads it for lint. A major for the root copy needs typescript-eslint to support it first, or lint fails. The weekly run ticks the box once typescript-eslint's typescript peer range covers it.",
+      "description": "TypeScript majors wait on the Dependency Dashboard until someone ticks them. Two lines are in use: every workspace package type-checks with the native TypeScript 7 compiler, while the root package.json keeps typescript 6 only because typescript-eslint loads it for lint. A major for the root copy needs typescript-eslint to support it first, or lint fails. Once typescript-eslint's typescript peer range covers it, the weekly run reports it, and ticks the box only after Bradley approves the major.",
       "matchPackageNames": ["typescript"],
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true,
