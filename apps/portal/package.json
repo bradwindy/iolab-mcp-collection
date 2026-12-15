@@ -14,7 +14,7 @@
   "dependencies": {
     "@iolab/credentials": "workspace:*",
     "@iolab/mcp-kit": "workspace:*",
-    "hono": "^4.13.17"
+    "hono": "^5.0.0"
   },
   "devDependencies": {
     "jose": "6.3.0",
