@@ -44,7 +44,7 @@ parallel:
   which opens an issue when it fails.
 - `pnpm run build`
 - `pnpm run deploy:all` / `cd apps/gateway && pnpm run deploy` — deploys the one gateway Worker. No
-  other package has its own `deploy` script anymore. CI runs `scripts/smoke.sh` against the live
+  other package has a `deploy` script. CI runs `scripts/smoke.sh` against the live
   gateway after every deploy.
 
 Work on one package with `pnpm --filter @iolab/<name> <script>` (package names: `servers`,
@@ -53,7 +53,7 @@ Work on one package with `pnpm --filter @iolab/<name> <script>` (package names: 
 
 Run one test file: `cd servers && pnpm exec vitest run <name>-mcp/test/<file>.test.ts`. Filter by
 test name with `-t "<name>"`. OAuth/bearer-auth/path-routing tests live once, consolidated, in
-`apps/gateway/test/` — not per-server anymore.
+`apps/gateway/test/`, not per server.
 
 ## Architecture
 
@@ -72,7 +72,7 @@ server plus the credential-management portal, sharing three packages:
   to it; every server reads and decrypts at request time. Neither the repo nor any agent that helped
   build it ever sees a real upstream key.
 - **`apps/portal`** — the credential-management dashboard, Connect page, and per-server credential
-  forms. **Not its own deployable Worker anymore** — it's a library (`"exports": { ".": "./src/app.ts"
+  forms. **Not a deployable Worker** — it's a library (`"exports": { ".": "./src/app.ts"
   }`) that `apps/gateway` mounts behind its OAuth routing
   (`buildMultiServerOAuthWorker`), under `/admin/*`. It
   authorizes its own routes in code (`verifyAccessJwt` from `@iolab/mcp-kit/access`, checked as Hono
@@ -95,14 +95,14 @@ one `OAuthResourceServer` per `/{slug}/mcp` (`@cloudflare/workers-oauth-provider
 `/{slug}/mcp` accepts either the shared `MCP_SHARED_TOKEN` bearer (checked first, as a per-path bypass
 — this is what Claude Code uses, since it connects server-to-server and can't complete
 an interactive login) or an OAuth access token from the one shared authorization server (what
-claude.ai's custom-connector flow uses, now working identically for every registered server with no
+claude.ai's custom-connector flow uses, working identically for every registered server with no
 per-server opt-in). The `/authorize` endpoint and the portal's `/admin`, `/admin/*`
 are the only paths gated by Cloudflare Access (one Access application, one AUD), with `/admin/*` also
 re-checked in application code; everything else (`/{slug}/mcp`, `/token`, `/register`, the
 `.well-known` discovery documents) stays public for machine-to-machine calls; see `docs/SETUP.md`.
 
-**Collapsing to one authorization server removed the per-server OAuth-token isolation the old layout
-had "for free."** The authorization server declares each `https://<host>/{slug}/mcp` as its own RFC 8707
+**One authorization server serves every registered server, so per-server OAuth-token isolation has to
+be enforced explicitly.** The authorization server declares each `https://<host>/{slug}/mcp` as its own RFC 8707
 resource with no default, so the library refuses an authorization whose `resource` is missing,
 repeated with different values, cross-origin, origin-only or unregistered, and each resource server
 refuses another server's token. Do **not** replace this with one `OAuthProvider` and an origin-wide
@@ -113,7 +113,7 @@ as `workers-oauth-provider-v0`) and proves they still work, on their own path on
 `completeAuthorization` also always passes `revokeExistingGrants: false` — the library's default
 (revoke every prior grant for the same user+client on a new grant) would otherwise
 let authorizing connector B silently kill connector A's already-working token, since every registered
-server now shares one `userId` (the operator email) and possibly one DCR `client_id` across
+server shares one `userId` (the operator email) and possibly one DCR `client_id` across
 connectors. Both of these are regression-tested in `apps/gateway/test/multi-server-security.test.ts` —
 don't "clean up" either without reading why they're there.
 
@@ -136,13 +136,13 @@ hand-types only the `Env` fields server tool/client code touches directly — `M
 through it) and `CREDENTIALS_DB:
 D1LikeDatabase` (from `@iolab/credentials`) if it caches or needs upstream credentials,
 `ENCRYPTION_KEY`/`PORTAL_URL` if it needs credentials. `MCP_SHARED_TOKEN`, `OAUTH_PROVIDER`, and every
-`ACCESS_*` field are the gateway's concern exclusively now — server code never references them,
+`ACCESS_*` field are the gateway's concern exclusively — server code never references them,
 and `servers/types/env.d.ts` never declares them. `TOOL_METRICS` is declared there as an optional
 `AnalyticsEngineLike`. The gateway's `analytics_engine_datasets` binding is commented out until
 Analytics Engine is enabled on the account (a deploy with it fails with code 10089 until then), so
 `apps/gateway/src/env.d.ts` declares `TOOL_METRICS` as optional for now. When the binding is turned
 back on, `wrangler types` declares it, and that line in env.d.ts must go. `apps/gateway/src/env.d.ts` is the one place all of the
-above, plus those gateway-only fields, are declared together (this is now the **only** hand-typed-Env
+above, plus those gateway-only fields, are declared together (this is the **only** hand-typed-Env
 file that matters for secrets — every other package hand-types a strict subset).
 
 Domain and operator identity are treated as secrets and never committed: `apps/gateway/wrangler.jsonc`'s
