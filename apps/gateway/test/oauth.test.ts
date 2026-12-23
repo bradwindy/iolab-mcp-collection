@@ -1,4 +1,4 @@
-import { exports } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { __setAccessJwksResolverForTesting } from "@iolab/mcp-kit/access";
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from "jose";
@@ -541,6 +541,71 @@ describe("OAuth (buildMultiServerOAuthWorker)", () => {
     expect(refreshed.access_token).not.toBe(first.access_token);
 
     expect((await initializeMcp("nz-govt", refreshed.access_token as string)).status).toBe(200);
+  });
+
+  // The operator wants connectors to stay signed in. The library default was a fixed 30 days per
+  // sign-in, so every connector signed out monthly, and 90 days per registered client.
+  describe("sign-in lifetime", () => {
+    const TEN_YEARS_SECONDS = 10 * 365 * 24 * 60 * 60;
+    const nowSeconds = () => Math.floor(Date.now() / 1000);
+    const kv = () => (env as unknown as { OAUTH_KV: KVNamespace }).OAUTH_KV;
+
+    /** `grant:{userId}:{grantId}` from a `{userId}:{grantId}:{secret}` token. */
+    function grantKeyOf(refreshToken: string): string {
+      const [userId, grantId] = refreshToken.split(":");
+      return `grant:${userId}:${grantId}`;
+    }
+
+    async function refresh(client: RegisteredClient, refreshToken: string): Promise<Response> {
+      return exports.default.fetch(
+        new Request(`${ORIGIN}/token`, {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken, client_id: client.client_id }),
+        }),
+      );
+    }
+
+    it("gives a new sign-in and its client about ten years, not 30 and 90 days", async () => {
+      const client = await registerClient();
+      const tokens = await authorizeAndGetTokenResponse(signAccessJwt, client, resourceFor("nz-govt"));
+      const grant = await kv().get<{ expiresAt?: number }>(grantKeyOf(tokens.refresh_token as string), "json");
+      expect(grant?.expiresAt).toBeGreaterThan(nowSeconds() + TEN_YEARS_SECONDS - 120);
+
+      const record = await kv().get<{ registrationExpiresAt?: number }>(`client:${client.client_id}`, "json");
+      expect(record?.registrationExpiresAt).toBeGreaterThan(nowSeconds() + TEN_YEARS_SECONDS - 120);
+    });
+
+    it("carries a sign-in stamped with a near expiry (like those made before this change) about ten years out on refresh", async () => {
+      const client = await registerClient();
+      const tokens = await authorizeAndGetTokenResponse(signAccessJwt, client, resourceFor("nz-govt"));
+      const key = grantKeyOf(tokens.refresh_token as string);
+      const grant = (await kv().get<Record<string, unknown>>(key, "json"))!;
+      const soon = nowSeconds() + 2 * 24 * 60 * 60;
+      await kv().put(key, JSON.stringify({ ...grant, expiresAt: soon }), { expiration: soon });
+
+      const response = await refresh(client, tokens.refresh_token as string);
+      expect(response.status).toBe(200);
+      const refreshed = (await response.json()) as TokenResponse;
+      expect(refreshed.expires_in).toBe(86_400);
+
+      const after = await kv().get<{ expiresAt?: number }>(key, "json");
+      expect(after?.expiresAt).toBeGreaterThan(nowSeconds() + TEN_YEARS_SECONDS - 120);
+      expect((await initializeMcp("nz-govt", refreshed.access_token as string)).status).toBe(200);
+    });
+
+    it("renews a client registration stamped with the old 90-day lifetime on its next token request", async () => {
+      const client = await registerClient();
+      const tokens = await authorizeAndGetTokenResponse(signAccessJwt, client, resourceFor("nz-govt"));
+      const key = `client:${client.client_id}`;
+      const record = (await kv().get<Record<string, unknown>>(key, "json"))!;
+      const oldExpiry = nowSeconds() + 60 * 24 * 60 * 60;
+      await kv().put(key, JSON.stringify({ ...record, registrationExpiresAt: oldExpiry }), { expiration: oldExpiry });
+
+      expect((await refresh(client, tokens.refresh_token as string)).status).toBe(200);
+      const after = await kv().get<{ registrationExpiresAt?: number }>(key, "json");
+      expect(after?.registrationExpiresAt).toBeGreaterThan(nowSeconds() + TEN_YEARS_SECONDS - 120);
+    });
   });
 
   it("PKCE: a mismatched verifier is rejected without consuming the code, and the matching verifier still redeems it afterwards", async () => {

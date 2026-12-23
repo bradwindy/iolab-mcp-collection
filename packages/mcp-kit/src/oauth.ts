@@ -506,9 +506,23 @@ const MAX_CACHED_ORIGINS = 4;
  * one refresh per connector per day. The cost: a leaked access token works for up to a day, not an
  * hour. Tokens are KV records, not self-contained JWTs, so deleting a grant's `grant:` and `token:`
  * keys in OAUTH_KV (there is no revoke button) ends them within about a minute, KV's cache window.
- * On refresh the library also caps a token at the grant's remaining refresh-token lifetime.
+ * On refresh the library also caps a token at the grant's remaining sign-in lifetime.
  */
 export const ACCESS_TOKEN_TTL_SECONDS = 24 * 60 * 60;
+
+/**
+ * How long a sign-in (a grant and its refresh token) and a dynamically registered client last
+ * without being used: 10 years, pushed out again on every refresh. The operator wants connectors to
+ * stay signed in for good. The library's defaults are a fixed 30 days per grant (so every connector
+ * signed out monthly) and 90 days per client. `refreshTokenTTL: undefined` alone would mean "never"
+ * for new grants only: a grant already stamped with an expiry keeps it, and the library only moves
+ * that expiry through `refreshTokenIdleTTL`. So all three use this one sliding lifetime, which also
+ * carries the existing grants past their old expiry on their next refresh. KV accepted expirations
+ * this far out (checked live, 2026-12-23). No extra KV writes: a refresh already rewrites the grant,
+ * and a client record is rewritten at most once per half lifetime. The cost: a leaked refresh token
+ * works until its grant is deleted by hand (see the comment above and docs/SETUP.md).
+ */
+export const SIGN_IN_LIFETIME_SECONDS = 10 * 365 * 24 * 60 * 60;
 
 function isLoopbackHost(hostname: string): boolean {
   return hostname === "localhost" || hostname === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(hostname);
@@ -597,6 +611,9 @@ export function buildMultiServerOAuthWorker<Env extends OAuthMcpEnv>(
       tokenEndpoint: TOKEN_ENDPOINT,
       clientRegistrationEndpoint: REGISTRATION_ENDPOINT,
       accessTokenTTL: ACCESS_TOKEN_TTL_SECONDS,
+      refreshTokenTTL: SIGN_IN_LIFETIME_SECONDS,
+      refreshTokenIdleTTL: SIGN_IN_LIFETIME_SECONDS,
+      clientRegistrationTTL: SIGN_IN_LIFETIME_SECONDS,
     });
     const resourceServers = new Map(
       [...mcpHandlers].map(([path, handler]) => [
