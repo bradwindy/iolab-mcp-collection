@@ -222,8 +222,15 @@ KV writes a day for the whole account, so with 1-hour tokens a handful of claude
 revoke button: to cut a connector off, delete its `grant:<email>:<grantId>` key and its
 `token:<email>:<grantId>:*` keys in the `OAUTH_KV` namespace (Cloudflare dashboard, or
 `wrangler kv key delete`). Access tokens are KV records, not self-contained JWTs, so they stop
-working within about a minute (KV's cache window). Refresh tokens keep the library default: 30 days from sign-in, not extended by refreshing,
-so each connector needs signing in again once a month.
+working within about a minute (KV's cache window).
+
+Sign-ins do not expire in practice. A grant (and its refresh token) lasts 10 years without use,
+pushed out again on every refresh (`SIGN_IN_LIFETIME_SECONDS`). A dynamically registered client gets
+the same 10 years, renewed once less than half is left, so an unused one lasts 5 to 10 years. The
+library defaults were 30 days per sign-in, fixed from the day you signed in, and 90 days per client.
+The trade-off: a leaked refresh token keeps working until you delete its grant as above, and so does
+the one it replaced at the last refresh. A grant you stop using (a removed or re-added connector)
+is never cleaned up on its own either, so delete old `grant:` keys you no longer need.
 
 If you upgraded from a release that had a `DISABLE_RESOURCE_ENFORCEMENT` secret, it no longer does
 anything: `wrangler secret delete DISABLE_RESOURCE_ENFORCEMENT`.
