@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { decodeEntities, stripInlineHtml } from "../src/html.js";
 import { truncateAtWord } from "../src/tools/getPage.js";
@@ -13,24 +13,24 @@ function hasLoneSurrogate(text: string): boolean {
 }
 
 describe("decodeEntities (property)", () => {
-  it("undoes HTML escaping exactly, so escaped text never decodes twice", () => {
-    fc.assert(
+  it("undoes HTML escaping exactly, so escaped text never decodes twice", async () => {
+    await fc.assert(
       fc.property(fc.string({ unit: "grapheme", maxLength: 80 }), (text) => {
         expect(decodeEntities(escapeHtml(text))).toBe(text);
       }),
     );
   });
 
-  it("leaves text with no ampersand untouched", () => {
-    fc.assert(
+  it("leaves text with no ampersand untouched", async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 80 }).filter((text) => !text.includes("&")), (text) => {
         expect(decodeEntities(text)).toBe(text);
       }),
     );
   });
 
-  it("never produces a lone surrogate from any numeric character reference", () => {
-    fc.assert(
+  it("never produces a lone surrogate from any numeric character reference", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 0x1fffff }), fc.boolean(), (code, hex) => {
         const reference = hex ? `&#x${code.toString(16)};` : `&#${code};`;
         expect(hasLoneSurrogate(decodeEntities(`a${reference}b`))).toBe(false);
@@ -45,8 +45,8 @@ describe("truncateAtWord (property)", () => {
     maxChars: fc.integer({ min: 1, max: 300 }),
   });
 
-  it("returns short text unchanged", () => {
-    fc.assert(
+  it("returns short text unchanged", async () => {
+    await fc.assert(
       fc.property(textAndBudget, ({ text, maxChars }) => {
         fc.pre(text.length <= maxChars);
         expect(truncateAtWord(text, maxChars)).toBe(text);
@@ -54,8 +54,8 @@ describe("truncateAtWord (property)", () => {
     );
   });
 
-  it("cuts long text to a prefix within the budget, marked with an ellipsis, never splitting a character", () => {
-    fc.assert(
+  it("cuts long text to a prefix within the budget, marked with an ellipsis, never splitting a character", async () => {
+    await fc.assert(
       fc.property(textAndBudget, ({ text, maxChars }) => {
         fc.pre(text.length > maxChars);
         const result = truncateAtWord(text, maxChars);
@@ -74,8 +74,8 @@ describe("stripInlineHtml (property)", () => {
   const word = fc.stringMatching(/^[A-Za-z0-9āēīōū.,'-]{1,12}$/);
   const tag = fc.constantFrom("span", "b", "i", "a", "em");
 
-  it("keeps the words and drops every tag, with whitespace collapsed", () => {
-    fc.assert(
+  it("keeps the words and drops every tag, with whitespace collapsed", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.tuple(word, fc.option(tag, { nil: undefined })), { minLength: 1, maxLength: 20 }), (parts) => {
         const html = parts
           .map(([w, t]) => (t ? `<${t} class="searchmatch">${w}</${t}>` : w))
@@ -85,8 +85,8 @@ describe("stripInlineHtml (property)", () => {
     );
   });
 
-  it("never leaves a tag behind", () => {
-    fc.assert(
+  it("never leaves a tag behind", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.oneof(word, tag.map((t) => `<${t}>`), tag.map((t) => `</${t}>`)), { maxLength: 30 }), (parts) => {
         expect(stripInlineHtml(parts.join(""))).not.toMatch(/<\/?(span|b|i|a|em)>/);
       }),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asUtc } from "../src/clients/geonetFdsn.js";
 
@@ -7,16 +7,16 @@ const zonelessTime = fc
   .map((date) => date.toISOString().slice(0, 19));
 
 describe("asUtc (property)", () => {
-  it("reads a zoneless GeoNet time as UTC, never as local time", () => {
-    fc.assert(
+  it("reads a zoneless GeoNet time as UTC, never as local time", async () => {
+    await fc.assert(
       fc.property(zonelessTime, (time) => {
         expect(Date.parse(asUtc(time))).toBe(Date.parse(`${time}Z`));
       }),
     );
   });
 
-  it("is idempotent, so a time that already has a zone keeps it", () => {
-    fc.assert(
+  it("is idempotent, so a time that already has a zone keeps it", async () => {
+    await fc.assert(
       fc.property(zonelessTime, fc.constantFrom("", "Z", "+12:00", "-0300"), (time, zone) => {
         const once = asUtc(time + zone);
         expect(asUtc(once)).toBe(once);
