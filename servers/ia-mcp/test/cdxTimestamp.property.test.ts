@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { cdxTimestampToIso, padCdxTimestamp } from "../src/clients/wayback.js";
 
@@ -26,8 +26,8 @@ const validTimestamp = fc
   });
 
 describe("cdxTimestampToIso (property)", () => {
-  it("turns every accepted timestamp into a parseable ISO instant", () => {
-    fc.assert(
+  it("turns every accepted timestamp into a parseable ISO instant", async () => {
+    await fc.assert(
       fc.property(validTimestamp, ({ prefix }) => {
         const iso = cdxTimestampToIso(prefix);
         expect(iso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
@@ -36,8 +36,8 @@ describe("cdxTimestampToIso (property)", () => {
     );
   });
 
-  it("keeps every digit it was given", () => {
-    fc.assert(
+  it("keeps every digit it was given", async () => {
+    await fc.assert(
       fc.property(validTimestamp, ({ prefix }) => {
         const digits = cdxTimestampToIso(prefix).replace(/\D/g, "");
         expect(digits.startsWith(prefix)).toBe(true);
@@ -45,8 +45,8 @@ describe("cdxTimestampToIso (property)", () => {
     );
   });
 
-  it("reads a full 14-digit timestamp exactly", () => {
-    fc.assert(
+  it("reads a full 14-digit timestamp exactly", async () => {
+    await fc.assert(
       fc.property(validTimestamp, ({ full }) => {
         const iso = cdxTimestampToIso(full);
         expect(iso.replace(/\D/g, "")).toBe(full);
@@ -76,8 +76,8 @@ describe("padCdxTimestamp", () => {
     expect(padCdxTimestamp(input)).toBe(expected);
   });
 
-  it("always gives a real calendar instant", () => {
-    fc.assert(
+  it("always gives a real calendar instant", async () => {
+    await fc.assert(
       fc.property(fc.stringMatching(/^\d{4,14}$/), (input) => {
         fc.pre(Number(input.slice(0, 4)) >= 1000);
         const iso = cdxTimestampToIso(input);

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { describePage, normalizeLimit, normalizeOffset, paginate } from "../src/pagination.js";
 
@@ -8,8 +8,8 @@ const pagingOptions = fc.record({
 });
 
 describe("pagination (property)", () => {
-  it("visits every item exactly once, in order, when a caller follows next_offset", () => {
-    fc.assert(
+  it("visits every item exactly once, in order, when a caller follows next_offset", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer(), { maxLength: 200 }), fc.option(fc.integer({ min: -5, max: 60 }), { nil: undefined }), pagingOptions, (items, limit, opts) => {
         const seen: number[] = [];
         let offset: number | null = 0;
@@ -28,8 +28,8 @@ describe("pagination (property)", () => {
     );
   });
 
-  it("never returns more than the clamped limit, and has_more agrees with next_offset", () => {
-    fc.assert(
+  it("never returns more than the clamped limit, and has_more agrees with next_offset", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.nat(), { maxLength: 100 }), fc.double({ noNaN: false }), fc.double({ noNaN: false }), pagingOptions, (items, limit, offset, opts) => {
         const page = paginate(items, { limit, offset }, opts);
         expect(page.items.length).toBeLessThanOrEqual(normalizeLimit(limit, opts));
@@ -38,8 +38,8 @@ describe("pagination (property)", () => {
     );
   });
 
-  it("normalizes any number to a usable limit and offset", () => {
-    fc.assert(
+  it("normalizes any number to a usable limit and offset", async () => {
+    await fc.assert(
       fc.property(fc.double(), pagingOptions, (value, opts) => {
         const limit = normalizeLimit(value, opts);
         expect(Number.isInteger(limit) && limit >= 1).toBe(true);
@@ -50,8 +50,8 @@ describe("pagination (property)", () => {
     );
   });
 
-  it("describePage points at the next unseen item exactly when one exists", () => {
-    fc.assert(
+  it("describePage points at the next unseen item exactly when one exists", async () => {
+    await fc.assert(
       fc.property(fc.nat(500), fc.nat(500), fc.nat(500), (offset, returned, total) => {
         const page = describePage({ offset, returned, total_count: total });
         if (offset + returned < total) expect(page.next_offset).toBe(offset + returned);
