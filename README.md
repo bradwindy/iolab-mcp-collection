@@ -137,6 +137,8 @@ manage credentials.
   (and which APIs need no key at all).
 - **[docs/ADDING_A_SERVER.md](docs/ADDING_A_SERVER.md)** — add a new domain server to the collection,
   following the same conventions as the other eight.
+- **[docs/OPERATIONS.md](docs/OPERATIONS.md)** — running the deployed gateway: checks, moving hostname, KV
+  limits, finding who called what, and the decisions behind the design.
 
 ## Repo layout
 

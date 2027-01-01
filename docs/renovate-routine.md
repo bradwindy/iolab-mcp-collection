@@ -35,7 +35,8 @@ Bradley" below.
 
 ## Steps
 
-1. **Start.** Read project memory: `renovate-routine-playbook.md` (lessons from earlier runs) and
+1. **Start.** Read [`renovate-lessons.md`](renovate-lessons.md) (lessons from earlier runs). If the session
+   has project memory, also read `renovate-routine-playbook.md` (newer lessons) and
    `renovate-weekly-routine.md` (recent runs). Read the project chat for a hold on merges or deploys.
    Read every routine thread since the oldest major still waiting was first listed (`list_threads`,
    `read_thread`), the project chat, and any message relayed to this thread with his own message
