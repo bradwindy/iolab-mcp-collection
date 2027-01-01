@@ -154,6 +154,10 @@ New-server conventions (naming, tool design, upstream-client patterns) are docum
 `docs/ADDING_A_SERVER.md` and `docs/research-mcp-best-practices.md` — read those before adding a
 server or tool rather than inferring conventions from a single example.
 
+Running the live gateway (checks, moving hostname, KV write limits, reading the logs, key decryption
+failures) and the reasons behind the design are in `docs/OPERATIONS.md`. Lessons for the weekly
+Renovate run are in `docs/renovate-lessons.md`.
+
 ## Approvals
 
 Bradley pre-approves merging PRs and deploying to production in this repo, except website changes
