@@ -9,14 +9,14 @@ function odataResponse(records: unknown[], count: number) {
 }
 
 const SAMPLE_CHARITY = {
-  OrganisationId: 32585,
-  Name: "Aiga Salevalasi Charitable Trust",
-  CharityRegistrationNumber: "CC48103",
+  OrganisationId: 10001,
+  Name: "Aiga Example Charitable Trust",
+  CharityRegistrationNumber: "CC10001",
   RegistrationStatus: "Registered",
   DateRegistered: "2012-07-09T00:00:00Z",
   DeregistrationDate: null,
-  WebSiteURL: "www.asaa.net.nz",
-  CharityEmailAddress: "paulriko@netscape.net",
+  WebSiteURL: "www.example.com",
+  CharityEmailAddress: "charity@example.com",
   PostalAddressCity: "Auckland",
   PostalAddressSuburb: "Henderson",
   OrganisationalType: "0",
@@ -42,8 +42,8 @@ describe("nz_govt_search_charities", () => {
     expect(result.isError).toBeUndefined();
     expect(result.structuredContent?.items).toEqual([
       {
-        registration_number: "CC48103",
-        name: "Aiga Salevalasi Charitable Trust",
+        registration_number: "CC10001",
+        name: "Aiga Example Charitable Trust",
         status: "Registered",
         date_registered: "2012-07-09T00:00:00Z",
         city: "Auckland",
@@ -59,8 +59,8 @@ describe("nz_govt_search_charities", () => {
     const result = await searchCharitiesHandler({ query: "Aiga", response_format: "detailed" });
 
     const item = (result.structuredContent?.items as Array<Record<string, unknown>>)[0];
-    expect(item?.website).toBe("www.asaa.net.nz");
-    expect(item?.email).toBe("paulriko@netscape.net");
+    expect(item?.website).toBe("www.example.com");
+    expect(item?.email).toBe("charity@example.com");
   });
 
   it("builds the correct OData $filter for a name query", async () => {
@@ -77,10 +77,10 @@ describe("nz_govt_search_charities", () => {
     const fetchMock = vi.fn().mockResolvedValue(odataResponse([SAMPLE_CHARITY], 1));
     vi.stubGlobal("fetch", fetchMock);
 
-    await searchCharitiesHandler({ registration_number: "CC48103" });
+    await searchCharitiesHandler({ registration_number: "CC10001" });
 
     const requestedUrl = new URL(fetchMock.mock.calls[0]?.[0] as string);
-    expect(requestedUrl.searchParams.get("$filter")).toBe("CharityRegistrationNumber eq 'CC48103'");
+    expect(requestedUrl.searchParams.get("$filter")).toBe("CharityRegistrationNumber eq 'CC10001'");
   });
 
   it("returns an actionable error on upstream HTTP failure", async () => {

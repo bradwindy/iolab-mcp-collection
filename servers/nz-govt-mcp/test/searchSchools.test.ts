@@ -44,9 +44,9 @@ const SAMPLE_SCHOOL = {
   Education_Region: "Tai Tokerau",
   Urban_Rural_Indicator: "Rural settlement",
   CoEd_Status: "Co-Educational",
-  Telephone: "09-4019030",
-  Email: "admin@okaihau-college.school.nz",
-  URL: "http://www.okaihau-college.school.nz",
+  Telephone: "09-5550100",
+  Email: "school@example.com",
+  URL: "http://www.example.com",
 };
 
 const SAMPLE_ECE = {
@@ -61,8 +61,8 @@ const SAMPLE_ECE = {
   Education_Region: "Wellington",
   Urban_Rural_Indicator: "Large urban area",
   "20_Hrs_ECE": "Yes",
-  Telephone: "04-526 8806",
-  Email: "brownowl@wmkindergartens.org.nz",
+  Telephone: "04-555 0101",
+  Email: "kindergarten@example.com",
 };
 
 describe("nz_govt_search_schools", () => {
@@ -160,7 +160,7 @@ describe("nz_govt_search_schools", () => {
     const result = await searchSchoolsHandler({ query: "Okaihau", response_format: "detailed" }, fakeEnv());
     const item = (result.structuredContent?.items as Array<Record<string, unknown>>)[0];
 
-    expect(item?.email).toBe("admin@okaihau-college.school.nz");
+    expect(item?.email).toBe("school@example.com");
     expect(item?.coed_status).toBe("Co-Educational");
   });
 

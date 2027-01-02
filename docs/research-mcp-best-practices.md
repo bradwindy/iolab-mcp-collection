@@ -168,7 +168,7 @@ This constraint should influence your architecture as much as tool-count researc
 **claude.ai / Claude mobile (custom connectors — the constrained path):**
 - Custom connectors require a **remote MCP server reachable from the public internet**; Claude connects from Anthropic's cloud, not your machine. `localhost` will never work, and this applies even in Claude Desktop's connector UI.
 - Auth options: none (public server — risky, anyone with the URL can use it and your upstream API keys), OAuth, or request-header auth. This collection supports an `Authorization: Bearer MCP_SHARED_TOKEN` header (the pragmatic choice for Claude Code, which connects server-to-server and can't complete an interactive login) alongside OAuth 2.1 + PKCE via `@cloudflare/workers-oauth-provider`, gated by Cloudflare Access, for claude.ai's custom-connector flow (which expects an interactive login) — see `docs/SETUP.md` §8; it does not implement the newer generic request-header modes (e.g. an arbitrary `x-api-key` header). Use the bearer token alone if you only ever connect from Claude Code; add OAuth once you also want the server as a claude.ai/mobile connector.
-- Practical hosting for your case: your Synology (Docker container + reverse proxy + a header token) or any small cloud host (Cloudflare Workers, Fly.io, Cloud Run). Streamable HTTP, stateless.
+- Practical hosting for your case: your own server (Docker container + reverse proxy + a header token) or any small cloud host (Cloudflare Workers, Fly.io, Cloud Run). Streamable HTTP, stateless.
 - Connectors are toggled per conversation via the "+" menu — another reason 4–6 servers beats 24.
 - Plan limits apply to how many custom connectors you can add (free tier: one; paid tiers: multiple).
 
@@ -176,7 +176,7 @@ This constraint should influence your architecture as much as tool-count researc
 - Local stdio servers via `claude_desktop_config.json`, or package each server as an **MCPB desktop extension** (a `.mcpb` bundle: server + manifest, one-click install, no Node/Python setup). MCPB is the nicest local path if you want chat-style research on your Mac without hosting anything.
 - Note: Advanced Research mode cannot invoke local MCP tools; deep-research runs need remote connectors.
 
-**Suggested rollout:** build as stdio-first TypeScript servers → use daily in Claude Code (user scope) → when a server proves valuable in chat workflows, add a streamable-HTTP entrypoint and host it (NAS or Workers) as a custom connector. The official SDKs let one codebase serve both transports.
+**Suggested rollout:** build as stdio-first TypeScript servers → use daily in Claude Code (user scope) → when a server proves valuable in chat workflows, add a streamable-HTTP entrypoint and host it (your own server or Workers) as a custom connector. The official SDKs let one codebase serve both transports.
 
 ---
 

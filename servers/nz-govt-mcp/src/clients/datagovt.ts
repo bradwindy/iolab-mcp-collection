@@ -1,13 +1,13 @@
 import { fetchWithBackoff, toolError, upstreamError, UpstreamHttpError, type ToolTextResult } from "@iolab/mcp-kit";
 
 const BASE_URL = "https://catalogue.data.govt.nz/api/3/action";
-/** Path prefix on the home proxy that forwards to catalogue.data.govt.nz (synology-docker `wayback-proxy/`). */
+/** Path prefix on the operator's proxy that forwards to catalogue.data.govt.nz. */
 const PROXY_PREFIX = "/__datagovt";
 
 /**
  * The env fields this client reads. data.govt.nz sits behind Imperva bot protection, which answers
  * Cloudflare Worker egress with an HTTP 200 "Pardon Our Interruption" HTML challenge (seen in
- * Workers Logs, 2026-11-06) while a home IP gets normal JSON. When the home proxy is configured,
+ * Workers Logs, 2026-11-06) while an ordinary IP gets normal JSON. When the proxy is configured,
  * every CKAN call goes through it instead, the same way Wayback calls do (see ia-mcp's wayback.ts).
  */
 export type DatagovtEnv = { WAYBACK_PROXY_URL?: string; WAYBACK_PROXY_KEY?: string };
@@ -153,7 +153,7 @@ function htmlTitle(text: string): string | null {
   return match?.[1]?.trim().slice(0, 200) ?? null;
 }
 
-/** The CKAN action URL, on the home proxy when it's configured, otherwise direct. */
+/** The CKAN action URL, on the proxy when it's configured, otherwise direct. */
 export function actionUrl(env: DatagovtEnv, action: string): { url: URL; headers: Record<string, string> } {
   const headers: Record<string, string> = { "User-Agent": USER_AGENT };
   if (env.WAYBACK_PROXY_URL && env.WAYBACK_PROXY_KEY) {

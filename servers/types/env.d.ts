@@ -27,7 +27,7 @@ declare global {
     ENCRYPTION_KEY: string;
     /** Where the credential portal lives, for "set this key at …" error messages. */
     PORTAL_URL: string;
-    /** ia-mcp and nz-govt-mcp: the home proxy in front of web.archive.org and data.govt.nz. */
+    /** ia-mcp and nz-govt-mcp: the proxy in front of web.archive.org and data.govt.nz. */
     WAYBACK_PROXY_URL?: string;
     WAYBACK_PROXY_KEY?: string;
   }

@@ -115,7 +115,7 @@ describe("Wayback rate limiting", () => {
     });
   });
 
-  it("routes Wayback through the home proxy when configured, following redirects with the key", async () => {
+  it("routes Wayback through the proxy when configured, following redirects with the key", async () => {
     const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(input.toString());
       expect(url.host).toBe("wayback.example.com");

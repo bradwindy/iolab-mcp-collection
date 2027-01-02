@@ -44,7 +44,7 @@ describe("handleDatagovtError", () => {
 });
 
 describe("actionUrl", () => {
-  it("goes direct when the home proxy isn't configured", async () => {
+  it("goes direct when the proxy isn't configured", async () => {
     const { actionUrl } = await import("../src/clients/datagovt.js");
     const { url, headers } = actionUrl({}, "package_search");
     expect(url.toString()).toBe("https://catalogue.data.govt.nz/api/3/action/package_search");
