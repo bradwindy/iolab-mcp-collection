@@ -39,12 +39,11 @@ function retryAfterSeconds(response: Response): number {
  * - The first 429 records a cooldown in the edge cache (per Cloudflare location, see `edgeCache`
  *   in @iolab/mcp-kit), and every Wayback call during it fails
  *   fast with a synthetic 429 instead of touching upstream at all. This is a best-effort brake:
- *   other locations don't see it, and the cache may evict it early. The hard limit on the shared
- *   home IP is the proxy's own 1 r/s `limit_req` (bradwindy/synology-docker `wayback-proxy/`),
- *   which holds globally. It moved off KV so per-call caching can never spend KV's account-wide
+ *   other locations don't see it, and the cache may evict it early. The hard limit on the
+ *   proxy's IP is its own 1 r/s `limit_req`, which holds globally. It moved off KV so per-call caching can never spend KV's account-wide
  *   daily write quota (see `edgeCache`).
  *
- * When `WAYBACK_PROXY_URL` and `WAYBACK_PROXY_KEY` are both set, requests go through the home
+ * When `WAYBACK_PROXY_URL` and `WAYBACK_PROXY_KEY` are both set, requests go through that
  * proxy instead (see `viaProxy`), so they leave from a non-Cloudflare IP. Unset, they go direct.
  */
 export async function waybackFetch(env: Env, url: string | URL, init: RequestInit = {}): Promise<Response> {
@@ -76,7 +75,7 @@ export async function waybackFetch(env: Env, url: string | URL, init: RequestIni
 }
 
 /**
- * Fetches a web.archive.org URL through the home proxy (synology-docker repo, `wayback-proxy/`):
+ * Fetches a web.archive.org URL through the operator's own proxy:
  * same path and query, on the proxy's host, with the `X-Wayback-Key` header. The proxy rewrites
  * Wayback's redirect `Location`s to relative paths, so redirects are followed here by hand,
  * re-sending the key on each hop. The returned Response's `url` is the web.archive.org
